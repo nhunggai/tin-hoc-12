@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tin học 12 | Phòng thi thử</title>
+<style>
+:root{font-family:"Segoe UI",system-ui,sans-serif;color:#172b38;background:#f2f6f5;line-height:1.55;--ink:#123d38;--green:#075b49;--border:#cbdad6}*{box-sizing:border-box}body{margin:0}header{background:#102c2a;color:white}header>div,main{max-width:1120px;margin:auto;padding:18px 24px}header>div{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.brand{font-size:1.2rem;font-weight:800;letter-spacing:.03em}nav,.actions,.metrics{display:flex;flex-wrap:wrap;gap:10px;align-items:center}button,input,select,textarea{font:inherit}button{border:1px solid transparent;border-radius:8px;padding:9px 15px;font-weight:650;cursor:pointer;background:var(--green);color:white}button.secondary,nav button{background:transparent;border-color:var(--border);color:inherit}nav button[aria-current]{background:white;color:#102c2a}button:disabled{opacity:.55;cursor:wait}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #c77717;outline-offset:3px}.hero{margin:14px 0 24px;padding:clamp(22px,5vw,52px);border-radius:20px;background:linear-gradient(125deg,#123d38,#176052);color:#fff}.hero p{max-width:65ch}.eyebrow{font-weight:750;color:#a9e6cf;letter-spacing:.08em}.hero h1{font-size:clamp(2rem,5vw,3.5rem);line-height:1.1;margin:.25em 0}.metrics span{border:1px solid #7db6a7;border-radius:8px;padding:5px 12px}.panel,fieldset,details.editor{background:#fff;border:1px solid var(--border);border-radius:12px;padding:18px;margin:0 0 14px;min-width:0}.panel h2{margin-top:0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:16px}label.field{display:grid;gap:5px;margin-bottom:12px;font-weight:650}input:not([type=radio]),select,textarea{width:100%;padding:8px 10px;border:1px solid #9aafab;border-radius:7px;background:#fff;color:#172b38}textarea{min-height:65px;resize:vertical}.muted{color:#4b6469}.sticky{position:sticky;top:0;z-index:2;background:#e4f2ed;border:1px solid var(--border);padding:12px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}legend,summary{font-weight:700}summary{cursor:pointer}.prompt{white-space:pre-wrap;overflow-wrap:anywhere}.option{display:flex;gap:9px;align-items:baseline;padding:6px 0}.option input{flex:none}.option:has(input:checked){color:var(--green);font-weight:650}.tf{border-top:1px solid var(--border);padding:8px 0}.tf p{margin:0}.tf label{display:inline-block;margin-right:18px}.table{overflow:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--border);white-space:nowrap}#notice:not(:empty){background:#fff1cc;border:1px solid #d4ad48;border-radius:8px;padding:10px;margin-bottom:12px}a{color:var(--green)}footer{margin:22px 0}[hidden]{display:none!important}
+</style>
+</head><body><header><div><span class="brand">TIN HỌC 12 · PHÒNG THI THỬ</span><nav aria-label="Chức năng" id="nav"></nav></div></header><main><section class="hero" id="hero"><div class="eyebrow">ÔN THI TỐT NGHIỆP THPT</div><h1>Phòng thi thử Tin học</h1><p>Soạn đề, tổ chức thi và xem bài nộp theo định dạng kỳ thi tốt nghiệp THPT năm 2025.</p><div class="metrics"><span>50 phút</span><span>24 câu chọn đáp án</span><span>4 câu đúng/sai cho mỗi thí sinh</span></div></section><div id="notice" role="status"></div><div id="view"></div><footer><a href="https://vqa.moet.gov.vn/vi/news/tin-tuc-su-kien/de-thi-tham-khao-ky-thi-tot-nghiep-thpt-tu-nam-2025-159.html" target="_blank" rel="noopener">Đề tham khảo của Bộ Giáo dục và Đào tạo</a></footer></main><script>
+"use strict";
+const sampleRows = [
+["Hệ thống nào thể hiện khả năng học từ dữ liệu của AI?","Bộ lọc thư rác cải thiện sau khi được huấn luyện","Đồng hồ đếm ngược","Công tắc đèn cơ học","Chương trình in bảng cửu chương",0],
+["Dữ liệu kiểm thử một mô hình phân loại nên được sử dụng chủ yếu để làm gì?","Huấn luyện mô hình lần đầu","Đánh giá khả năng dự đoán trên dữ liệu chưa dùng để huấn luyện","Xóa các nhãn phân loại","Thay thế toàn bộ dữ liệu gốc",1],
+["Khi sử dụng nội dung do AI tạo để làm bài, học sinh nên làm gì?","Xem mọi kết quả là chính xác","Nhập mật khẩu để kiểm tra nguồn","Kiểm chứng thông tin và ghi nhận việc sử dụng theo quy định","Bỏ qua các nguồn đối chiếu",2],
+["Thiết bị nào chuyển tiếp gói tin giữa hai mạng IP khác nhau?","Máy in","Bàn phím","Màn hình","Bộ định tuyến",3],
+["DNS thực hiện chức năng nào?","Phân giải tên miền thành địa chỉ IP","Định dạng tài liệu","Nén ảnh","Cấp điện cho máy tính",0],
+["Một máy tính kết nối được với máy khác trong LAN nhưng không truy cập Internet. Cấu hình nào liên quan trực tiếp đến việc gửi gói tin ra ngoài mạng con?","Độ phân giải màn hình","Cổng mặc định","Tên tệp tải xuống","Màu của biểu tượng mạng",1],
+["Khi bắt gặp thông tin chưa được xác minh về một bạn trong lớp, hành động nào phù hợp?","Chia sẻ ngay trong nhóm lớp","Đăng lại với tên giả","Kiểm chứng và tránh lan truyền thông tin gây hại","Thêm bình luận xúc phạm để cảnh báo",2],
+["Biện pháp nào giúp giảm nguy cơ mất tài khoản khi mật khẩu bị lộ?","Dùng lại mật khẩu cho nhiều trang","Chia sẻ mã xác thực","Lưu mật khẩu trong bài đăng công khai","Bật xác thực đa yếu tố",3],
+["Trong một bảng quan hệ, khóa chính có vai trò gì?","Xác định duy nhất mỗi bản ghi","Sắp xếp bản ghi theo tên mặc định","Mã hóa toàn bộ dữ liệu","Định dạng màu các cột",0],
+["Câu lệnh nào lấy tên học sinh của lớp 12A từ bảng HOCSINH?","SELECT lop FROM HOCSINH;","SELECT ten FROM HOCSINH WHERE lop = '12A';","DELETE FROM HOCSINH WHERE lop = '12A';","UPDATE HOCSINH SET lop = '12A';",1],
+["Bảng MUON lưu MaHS tham chiếu đến khóa chính của bảng HOCSINH. MaHS trong bảng MUON đóng vai trò gì?","Tên bảng","Kiểu dữ liệu","Khóa ngoại","Chỉ số hàng",2],
+["Cần khôi phục dữ liệu sau khi ổ lưu trữ chính bị hỏng. Biện pháp chuẩn bị nào phù hợp nhất?","Đổi tên tệp thường xuyên","Mở nhiều bản sao trên cùng một ổ","Đặt phông chữ dễ đọc","Duy trì bản sao lưu trên thiết bị hoặc dịch vụ riêng",3],
+["Trong HTML, phần tử nào tạo liên kết đến một tài nguyên?","<a>","<p>","<div>","<span>",0],
+["Bộ chọn CSS nào chọn các phần tử có class là warning?","#warning",".warning","warning","@warning",1],
+["Thuộc tính nào của <img> cung cấp văn bản thay thế cho nội dung ảnh?","href","id","alt","name",2],
+["Với CSS, khai báo nào đặt khoảng cách giữa nội dung và đường viền ở cả bốn phía là 12px?","margin: 12px;","font-size: 12px;","border-width: 12px;","padding: 12px;",3],
+["Đoạn mã Python sau in ra giá trị nào?\ns = 0\nfor i in range(1, 5):\n    s += i\nprint(s)","10","15","6","5",0],
+["Trong Python, nếu a = [4, 7, 9] thì a[1] bằng bao nhiêu?","4","7","9","1",1],
+["Để áp dụng tìm kiếm nhị phân thông thường, dữ liệu đầu vào cần đáp ứng điều kiện nào?","Mọi giá trị phải khác nhau","Số phần tử phải chẵn","Dữ liệu đã được sắp xếp theo thứ tự dùng khi tìm","Mọi phần tử phải dương",2],
+["Trong Python, biểu thức nào kiểm tra n là số nguyên chia hết cho 3?","n / 3 == 0","n // 3 == 0","n % 3 == 1","n % 3 == 0",3],
+["Công việc nào phù hợp với nhiệm vụ của quản trị viên cơ sở dữ liệu?","Phân quyền và tổ chức sao lưu dữ liệu","Thiết kế logo cho nhà trường","Lắp đặt màn hình phòng học","Chỉnh sửa âm thanh bài giảng",0],
+["Máy tính không phát âm thanh sau khi cài lại hệ điều hành. Thao tác kiểm tra phần mềm nào phù hợp?","Đo kích thước vỏ máy","Kiểm tra thiết bị đầu ra và trình điều khiển âm thanh","Đổi bàn phím","Tăng độ sáng màn hình",1],
+["Một nhóm làm khảo sát trực tuyến muốn mỗi người chỉ gửi một lần với tài khoản trường. Cài đặt nào hữu ích nhất?","Đổi màu nền mẫu khảo sát","Thêm ảnh đầu trang","Yêu cầu đăng nhập và giới hạn một phản hồi mỗi tài khoản","Ẩn tiêu đề biểu mẫu",2],
+["Khi kiểm thử một hàm kiểm tra tuổi có điều kiện tuổi ≥ 18, nhóm giá trị nào tập trung nhất vào biên của điều kiện?","5, 6, 7","30, 40, 50","0, 65, 100","17, 18, 19",3],
+["Tính năng nào phù hợp khi nhiều thành viên cần góp ý vào cùng một tài liệu?","Chia sẻ quyền bình luận trên tài liệu trực tuyến","Tắt lưu tệp","Chuyển mọi đoạn văn thành ảnh","Chỉ cho phép in tài liệu",0],
+["Trong SQL, từ khóa nào sắp xếp kết quả truy vấn?","WHERE","ORDER BY","SELECT","FROM",1],
+["Lệnh Python nào thêm giá trị 8 vào cuối danh sách a?","a.pop(8)","a.index(8)","a.append(8)","a.remove(8)",2],
+["Thẻ HTML nào nhóm các mục trong một danh sách không thứ tự?","<ol>","<table>","<form>","<ul>",3]
+];
+const groups = [
+[
+["Một phòng thực hành có bộ định tuyến, bộ chuyển mạch và các máy trạm có dây.",["Bộ chuyển mạch có thể kết nối các máy trong LAN.","Các máy trong cùng mạng con luôn phải qua bộ định tuyến để trao đổi với nhau.","Bộ định tuyến có thể kết nối LAN với mạng ngoài.","Rút dây mạng của một máy có dây sẽ làm mọi máy còn lại mất kết nối LAN."],[true,false,true,false]],
+["Một điểm truy cập Wi-Fi được nối bằng cáp vào mạng của thư viện.",["Thiết bị này có thể giúp máy tính bảng kết nối không dây.","Wi-Fi và Internet luôn là cùng một dịch vụ.","Thiết bị có thể đóng vai trò cầu nối giữa thiết bị Wi-Fi và LAN có dây.","Tên mạng Wi-Fi tự nó là mật khẩu truy cập."],[true,false,true,false]]
+],[
+["Thư viện có bảng SACH(MaSach, TenSach) và bảng MUON(MaMuon, MaSach, NgayMuon). MaSach là khóa chính của SACH.",["Hai sách có cùng tên có thể có mã khác nhau.","MaSach trong MUON buộc phải duy nhất nếu nó là khóa ngoại.","Có thể nối hai bảng theo MaSach để biết tên sách trong mỗi lượt mượn.","Xóa một hàng từ MUON bắt buộc xóa hàng sách được tham chiếu."],[true,false,true,false]],
+["Trường lưu LOP(MaLop, TenLop) và HOCSINH(MaHS, HoTen, MaLop). Mỗi mã lớp xác định một lớp.",["MaLop có thể làm khóa chính của bảng LOP.","HoTen luôn phù hợp làm khóa chính của HOCSINH.","Có thể truy vấn danh sách học sinh của một lớp bằng điều kiện trên MaLop.","Một khóa ngoại MaLop bắt buộc mỗi lớp chỉ có một học sinh."],[true,false,true,false]]
+],[
+["Xét hàm Python sau.\ndef dem(a):\n    k = 0\n    for x in a:\n        if x % 2 == 0:\n            k += 1\n    return k",["Hàm có thể nhận danh sách số nguyên.","dem([1, 2, 4]) trả về 3.","dem([]) trả về 0.","Với danh sách n phần tử, thân vòng lặp được thực hiện n lần."],[true,false,true,true]],
+["Một thuật toán duyệt từ đầu đến cuối và dừng ngay khi gặp giá trị cần tìm.",["Đây là tìm kiếm tuần tự.","Thuật toán chỉ dùng được với danh sách đã sắp xếp.","Nếu phần tử đầu tiên khớp, chỉ cần một phép so sánh giá trị.","Nếu giá trị không có trong danh sách n phần tử, thuật toán chỉ so sánh một lần với mọi n ≥ 2."],[true,false,true,false]]
+],[
+["Nhóm học sinh huấn luyện mô hình nhận diện ảnh lá cây theo các nhãn đã gán.",["Đây là một bài toán học có giám sát nếu dùng các nhãn khi huấn luyện.","Nên kiểm thử bằng đúng toàn bộ ảnh đã dùng để huấn luyện để đo khả năng tổng quát.","Các ảnh ở nhiều điều kiện ánh sáng có thể giúp tập dữ liệu đa dạng hơn.","Độ chính xác 100% trên dữ liệu huấn luyện bảo đảm mô hình luôn đúng với ảnh mới."],[true,false,true,false]],
+["Một nhóm lưu đồ thị vô hướng biểu diễn quan hệ bạn bè bằng danh sách kề.",["Mỗi học sinh có thể được biểu diễn bằng một đỉnh.","Một cặp bạn bè có thể biểu diễn bằng một cạnh.","Danh sách kề bắt buộc mất đúng n² phần tử lưu trữ với mọi đồ thị n đỉnh.","Có thể dùng tìm kiếm theo chiều rộng để xét những đỉnh đi tới được từ một đỉnh."],[true,true,false,true]]
+],[
+["Nhóm dùng HTML và CSS xây dựng trang giới thiệu câu lạc bộ.",["Có thể dùng <h1> cho tiêu đề chính.","Có thể dùng <link> để liên kết tệp CSS ngoài.","Thuộc tính href của <a> luôn phải là một địa chỉ tuyệt đối.","Thuộc tính alt của <img> có thể mô tả nội dung ảnh."],[true,true,false,true]],
+["Một trang có quy tắc CSS .note { color: blue; padding: 8px; } và phần tử <p class='note'>Ghi chú</p>.",["Quy tắc chọn phần tử có lớp note.","color áp dụng cho màu nền.","padding tạo khoảng cách bên trong đường viền.","Đổi class thành other vẫn bảo đảm phần tử khớp bộ chọn .note."],[true,false,true,false]]
+],[
+["Nhóm chuẩn bị biểu mẫu đăng ký và tài liệu hướng dẫn dùng chung.",["Có thể cấp quyền chỉ xem cho người đọc tài liệu.","Bắt buộc phải công khai quyền chỉnh sửa để học sinh đọc được tài liệu.","Đặt trường bắt buộc giúp giảm số phản hồi thiếu thông tin cần thiết.","Công khai bảng phản hồi luôn là cách phù hợp để bảo vệ dữ liệu cá nhân."],[true,false,true,false]],
+["Nhóm dựng video giới thiệu trường từ ảnh, lời thuyết minh và nhạc.",["Có thể dùng các rãnh riêng cho lời thuyết minh và nhạc.","Tăng âm lượng nhạc tối đa luôn làm lời thuyết minh rõ hơn.","Có thể xuất video thành một tệp MP4 nếu công cụ hỗ trợ.","Thay độ phân giải xuất video đồng nghĩa với việc sửa nội dung từng lời thuyết minh."],[true,false,true,false]]
+]
+];
+const $ = id => document.getElementById(id);
+const view = $("view");
+const letters = "ABCD";
+const branches = { cs:"Khoa học máy tính", ict:"Tin học ứng dụng" };
+const sectionNames = ["Phần I · Trắc nghiệm nhiều lựa chọn","Phần II · Trắc nghiệm đúng/sai"];
+const html = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem("tin12."+key)) ?? fallback; } catch { return fallback; } };
+function save(key, value) { localStorage.setItem("tin12."+key, JSON.stringify(value)); }
+function uid() { return globalThis.crypto?.randomUUID?.() ?? "10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(Number(c)^crypto.getRandomValues(new Uint8Array(1))[0]&15>>Number(c)/4).toString(16)); }
+function shuffle(items) {
+  const copy = [...items];
+  for(let i=copy.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [copy[i],copy[j]]=[copy[j],copy[i]]; }
+  return copy;
+}
+function makeExam(random=false) {
+  const orders=["2031","2301","0132","1230","0321","3120","1203","0312"];
+  const part1 = (random ? shuffle(sampleRows).slice(0,24) : sampleRows.slice(0,24)).map(([p,...row],index)=>{
+    const options = row.slice(0,4).map((text,i)=>({text,i}));
+    const order = random ? shuffle(options) : [...orders[index%orders.length]].map(i=>options[Number(i)]);
+    return {p,o:order.map(x=>x.text),a:order.findIndex(x=>x.i===row[4])};
+  });
+  const part2 = groups.map((g,index)=>{
+    const [p,o,a] = g[random ? Math.floor(Math.random()*g.length) : 0];
+    const order=random?shuffle([0,1,2,3]):[...orders[index]].map(Number);
+    return {p,o:order.map(i=>o[i]),a:order.map(i=>a[i])};
+  });
+  return {title:"Đề luyện tập tốt nghiệp THPT môn Tin học",code:random ? String(Math.floor(1000+Math.random()*9000)) : "0501",part1,part2};
+}
+let draft=read("draft",makeExam());
+let settings=read("settings",{url:"https://gdegtgtrykplcuqrokrs.supabase.co",key:"sb_publishable_Jwa2rqfjcH2Kw-5ZeI5ApA_WJl3fs_P"});
+let session=null, shared=null, attempt=null, result=null, tab="exam", timer=null;
+const remoteId = new URLSearchParams(location.hash.slice(1)).get("de");
+const validId = value => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value||"");
+const notice = message => { $("notice").textContent=message||""; };
+function indices(track){ return track==="cs" ? [0,1,2,3] : [0,1,4,5]; }
+function score(exam, answers, track){
+  const first=exam.part1.reduce((sum,q,i)=>sum+(answers["m"+i]===q.a?25:0),0);
+  const second=indices(track).reduce((sum,i)=>{
+    const hits=exam.part2[i].a.filter((a,j)=>answers["t"+i+"-"+j]===a).length;
+    return sum+[0,10,25,50,100][hits];
+  },0);
+  return {first:first/100,second:second/100,total:(first+second)/100};
+}
+const fmt = n => n.toLocaleString("vi-VN",{minimumFractionDigits:2,maximumFractionDigits:2});
+function navigate(next){
+  tab=next;
+  notice("");
+  render();
+}
+function render(){
+  clearInterval(timer);
+  const navItems=remoteId ? [["exam","Thi online"]] : [["exam","Thi online"],["author","Ra đề"],["results","Bài nộp"],["setup","Kết nối"]];
+  $("nav").innerHTML=navItems.map(([id,label])=>`<button data-tab="${id}" ${id===tab?'aria-current="page"':""}>${label}</button>`).join("");
+  $("hero").hidden=tab!=="exam"||!!attempt||!!result;
+  if(tab==="exam") renderExam();
+  if(tab==="author") renderAuthor();
+  if(tab==="results") renderResults();
+  if(tab==="setup") renderSetup();
+}
+function renderExam(){
+  if(remoteId && !shared){
+    view.innerHTML='<section class="panel"><h2>Mở đề thi</h2><p>Đang tải đề được chia sẻ…</p><button class="secondary" data-action="reload">Tải lại</button></section>';
+    return;
+  }
+  if(attempt){
+    const {exam,answers,track}=attempt;
+    view.innerHTML=`<div class="sticky"><strong>${html(exam.code)} · ${html(branches[track])}</strong><span id="progress"></span><strong id="clock" aria-label="Thời gian còn lại"></strong><button data-action="submit">Nộp bài</button></div>
+    <h2>${html(exam.title)}</h2><h3>${sectionNames[0]}</h3>${exam.part1.map((q,i)=>`<fieldset><legend>Câu ${i+1}</legend><div class="prompt">${html(q.p)}</div>${q.o.map((o,j)=>`<label class="option"><input type="radio" name="m${i}" value="${j}" ${answers["m"+i]===j?"checked":""}><span>${letters[j]}. ${html(o)}</span></label>`).join("")}</fieldset>`).join("")}
+    <h3>${sectionNames[1]}</h3>${indices(track).map(i=>{ const q=exam.part2[i];return `<fieldset><legend>Câu ${i+1} · ${i<2?"Phần chung":branches[track]}</legend><div class="prompt">${html(q.p)}</div>${q.o.map((o,j)=>`<div class="tf"><p class="prompt" id="statement-${i}-${j}">${"abcd"[j]}) ${html(o)}</p><div role="group" aria-labelledby="statement-${i}-${j}">${[true,false].map(a=>`<label><input type="radio" name="t${i}-${j}" value="${a}" ${answers["t"+i+"-"+j]===a?"checked":""}> ${a?"Đúng":"Sai"}</label>`).join("")}</div></div>`).join("")}</fieldset>`;}).join("")}
+    <button data-action="submit">Nộp bài</button>`;
+    updateProgress();
+    if(attempt.ended){
+      $("clock").textContent="Đã kết thúc";
+      view.querySelectorAll("input[type=radio]").forEach(el=>el.disabled=true);
+      return;
+    }
+    timer=setInterval(tick,500);
+    tick();
+    return;
+  }
+  if(result){
+    view.innerHTML=`<section class="panel"><h2>Đã nộp bài</h2><p>${html(result.name)} · Mã đề ${html(result.code)}</p>${result.grade?`<p><strong>${fmt(result.grade.total)} / 10</strong> · Phần I ${fmt(result.grade.first)} · Phần II ${fmt(result.grade.second)}</p>`:"<p>Bài đã được gửi đến giáo viên.</p>"}<button data-action="again">Làm bài mới</button></section>`;
+    return;
+  }
+  const source=shared?.exam||draft;
+  view.innerHTML=`<section class="panel"><h2>${html(source.title)}</h2><p>Mã đề <strong>${html(source.code)}</strong> · Thang điểm 10</p><p>Phần I làm đủ 24 câu. Phần II làm câu 1–2 và hai câu của định hướng đã chọn.</p><p class="muted">${shared?"Kết quả được gửi cho giáo viên khi nộp bài.":"Bài luyện tập được lưu trên trình duyệt này."}</p>
+  <form id="start"><div class="grid"><label class="field">Họ và tên hoặc mã học sinh<input name="name" required maxlength="100" autocomplete="off"></label><label class="field">Lớp<input name="className" required maxlength="40" autocomplete="off"></label><label class="field">Định hướng<select name="track"><option value="cs">${branches.cs}</option><option value="ict">${branches.ict}</option></select></label></div><button>Bắt đầu làm bài</button></form></section>`;
+}
+function updateProgress(){ if($("progress")&&attempt) $("progress").textContent=`Đã trả lời ${Object.keys(attempt.answers).length}/40 ý`; }
+function tick(){
+  if(!attempt||!$("clock")) return;
+  const sec=Math.max(0,Math.ceil((attempt.deadline-Date.now())/1000));
+  $("clock").textContent=`Còn ${Math.floor(sec/60)}:${String(sec%60).padStart(2,"0")}`;
+  if(!sec){
+    clearInterval(timer);
+    if(!attempt.ended){ attempt.ended=true; persistAttempt(); submitAttempt(true); }
+    else notice("Đã hết giờ. Bấm Nộp bài để gửi lại nếu lần gửi trước chưa thành công.");
+    view.querySelectorAll("input[type=radio]").forEach(el=>el.disabled=true);
+  }
+}
+function persistAttempt(){ save("active."+(remoteId||"local"),attempt); }
+let submitting=false;
+async function submitAttempt(auto=false){
+  if(!attempt||submitting) return;
+  if(!auto&&!attempt.ended&&!confirm(`Nộp bài với ${Object.keys(attempt.answers).length}/40 ý đã trả lời?`)) return;
+  submitting=true;
+  const current=attempt;
+  current.ended=true;
+  view.querySelectorAll('[data-action="submit"],input[type=radio]').forEach(el=>el.disabled=true);
+  clearInterval(timer);
+  if($("clock")) $("clock").textContent="Đã kết thúc";
+  try{
+    persistAttempt();
+    const body={id:current.id,name:current.name,className:current.className,track:current.track,answers:current.answers};
+    let grade=null;
+    if(remoteId){
+      await rpc("tin12_submit",{exam_id:remoteId,submission:body},shared.config);
+    }else{
+      grade=score(current.exam,current.answers,current.track);
+      const records=read("records",[]);
+      if(!records.some(r=>r.id===body.id)) save("records",[{...body,title:current.exam.title,code:current.exam.code,at:new Date().toISOString(),grade,exam:current.exam},...records]);
+    }
+    result={name:current.name,code:current.exam.code,grade};
+    attempt=null;
+    persistAttempt();
+    notice("");
+    render();
+    window.scrollTo(0,0);
+  }catch(e){
+    notice("Chưa lưu được bài. Kiểm tra kết nối hoặc dung lượng trình duyệt rồi bấm Nộp bài để thử lại. "+e.message);
+    view.querySelectorAll('[data-action="submit"]').forEach(el=>el.disabled=false);
+  }finally{submitting=false;}
+}
+function authorField(q,i,type){
+  return `<details class="editor"><summary>Câu ${i+1} · ${html(q.p.split("\n")[0].slice(0,100))}</summary>
+  <label class="field">Nội dung câu hỏi<textarea data-part="${type}" data-i="${i}" data-field="p">${html(q.p)}</textarea></label>
+  <div class="grid">${q.o.map((o,j)=>`<label class="field">${type==="part1"?letters[j]:"abcd"[j]+")"}<textarea data-part="${type}" data-i="${i}" data-field="o" data-j="${j}">${html(o)}</textarea></label>`).join("")}</div>
+  ${type==="part1"?`<label class="field">Đáp án<select data-part="${type}" data-i="${i}" data-field="a">${[...letters].map((l,j)=>`<option value="${j}" ${q.a===j?"selected":""}>${l}</option>`).join("")}</select></label>`:`<div class="grid">${q.a.map((a,j)=>`<label class="field">Đáp án ${"abcd"[j]})<select data-part="${type}" data-i="${i}" data-field="a" data-j="${j}"><option value="true" ${a?"selected":""}>Đúng</option><option value="false" ${!a?"selected":""}>Sai</option></select></label>`).join("")}</div>`}</details>`;
+}
+function renderAuthor(){
+  view.innerHTML=`<section class="panel"><h2>Soạn đề thi</h2><div class="grid"><label class="field">Tên đề<input data-meta="title" maxlength="160" value="${html(draft.title)}"></label><label class="field">Mã đề<input data-meta="code" maxlength="16" value="${html(draft.code)}"></label></div>
+  <p class="muted">Mở từng câu để sửa nội dung và đáp án. Bản nháp tự lưu trên trình duyệt.</p>
+  <div class="actions"><button data-action="random">Tạo đề từ ngân hàng mẫu</button><button class="secondary" data-action="word">Tải đề Word</button><button class="secondary" data-action="key">Tải đáp án Word</button><button class="secondary" data-action="publish">Tạo liên kết thi</button></div><div id="share"></div></section>
+  <section class="panel"><h2>Tạo đề bằng AI</h2><form id="generate">
+  <div class="grid"><label class="field">Chủ đề ưu tiên (không bắt buộc)<input name="focus" maxlength="600" placeholder="Ví dụ: Cơ sở dữ liệu, HTML/CSS"></label><label class="field">Độ khó<select name="difficulty"><option value="cân đối">Cân đối</option><option value="cơ bản">Cơ bản</option><option value="nâng cao">Nâng cao</option></select></label></div>
+  <p class="muted">Đăng nhập bằng tài khoản giáo viên đã được cấp quyền. Kiểm tra câu hỏi và đáp án trước khi giao đề.</p><button type="submit">Tạo đề bằng OpenAI</button></form></section>
+  <h3>${sectionNames[0]}</h3>${draft.part1.map((q,i)=>authorField(q,i,"part1")).join("")}
+  <h3>${sectionNames[1]}</h3><p class="muted">Câu 1–2 phần chung · Câu 3–4 Khoa học máy tính · Câu 5–6 Tin học ứng dụng</p>${draft.part2.map((q,i)=>authorField(q,i,"part2")).join("")}`;
+}
+let generating=false;
+async function generateExam({focus,difficulty}){
+  if(generating) return;
+  if(!session) throw Error("Đăng nhập tài khoản giáo viên trong mục Kết nối.");
+  if(!confirm("Tạo đề mới bằng OpenAI? Bạn sẽ xác nhận trước khi thay bản nháp.")) return;
+  generating=true;
+  const startedSession=session.user.id, startedUrl=settings.url;
+  notice("Đang tạo đề bằng OpenAI. Có thể mất khoảng một phút…");
+  try{
+    const generated=await request("/functions/v1/tin12-generate",{
+      method:"POST", auth:true, data:{focus,difficulty}, timeout:105000,
+    });
+    const validPart=(questions,count,validAnswer)=>Array.isArray(questions)&&questions.length===count&&questions.every(q=>
+      typeof q?.p==="string"&&q.p.trim()&&Array.isArray(q.o)&&q.o.length===4&&
+      q.o.every(o=>typeof o==="string"&&o.trim())&&new Set(q.o.map(o=>o.trim().toLowerCase())).size===4&&validAnswer(q.a)
+    );
+    if(!validPart(generated?.part1,24,a=>Number.isInteger(a)&&a>=0&&a<=3)||
+       !validPart(generated?.part2,6,a=>Array.isArray(a)&&a.length===4&&a.every(v=>typeof v==="boolean"))){
+      throw Error("Đề do AI trả về sai cấu trúc. Bản nháp hiện tại vẫn được giữ.");
+    }
+    if(session?.user.id!==startedSession||settings.url!==startedUrl) return;
+    if(!confirm("Đã tạo đề mới. Dùng đề này để thay bản nháp hiện tại?")){notice("Đã giữ bản nháp hiện tại.");return;}
+    const exam={title:"Đề luyện tập tốt nghiệp THPT môn Tin học",code:String(Math.floor(1000+Math.random()*9000)),part1:generated.part1,part2:generated.part2};
+    save("draft",exam);
+    draft=exam;
+    if(tab==="author") renderAuthor();
+    notice("Đã lưu đề mới. Kiểm tra nội dung và đáp án trong mục Ra đề.");
+  }finally{generating=false;}
+}
+function validateExam(exam){
+  if(!exam.title.trim()||!exam.code.trim()||[...exam.part1,...exam.part2].some(q=>!q.p.trim()||q.o.some(o=>!o.trim()))) throw Error("Điền tên đề, mã đề và toàn bộ nội dung câu hỏi trước khi tiếp tục.");
+}
+function download(data,name,type){
+  const url=URL.createObjectURL(new Blob([data],{type})), a=document.createElement("a");
+  a.href=url;a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),3000);
+}
+function zip(files){
+  const encoder=new TextEncoder(), chunks=[], directory=[];
+  let offset=0, directorySize=0;
+  for(const [name,content] of Object.entries(files)){
+    const path=encoder.encode(name), data=encoder.encode(content);
+    let crc=-1;
+    for(const byte of data){
+      crc^=byte;
+      for(let bit=0;bit<8;bit++) crc=(crc>>>1)^((crc&1)?0xedb88320:0);
+    }
+    const local=new Uint8Array(30+path.length), l=new DataView(local.buffer);
+    const central=new Uint8Array(46+path.length), c=new DataView(central.buffer);
+    l.setUint32(0,0x04034b50,true); l.setUint16(4,20,true);
+    c.setUint32(0,0x02014b50,true); c.setUint16(4,20,true); c.setUint16(6,20,true);
+    l.setUint16(12,33,true); c.setUint16(14,33,true);
+    l.setUint32(14,~crc,true); c.setUint32(16,~crc,true);
+    l.setUint32(18,data.length,true); l.setUint32(22,data.length,true);
+    c.setUint32(20,data.length,true); c.setUint32(24,data.length,true);
+    l.setUint16(26,path.length,true); c.setUint16(28,path.length,true); c.setUint32(42,offset,true);
+    local.set(path,30); central.set(path,46);
+    chunks.push(local,data); directory.push(central);
+    offset+=local.length+data.length;directorySize+=central.length;
+  }
+  const end=new Uint8Array(22), e=new DataView(end.buffer);
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,directory.length,true);e.setUint16(10,directory.length,true);e.setUint32(12,directorySize,true);e.setUint32(16,offset,true);
+  return new Blob([...chunks,...directory,end]);
+}
+function exportWord(exam, key){
+  validateExam(exam);
+  const para=(line,bold=false,center=false)=>`<w:p><w:pPr><w:spacing w:after="80"/>${center?'<w:jc w:val="center"/>':""}</w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="26"/>${bold?"<w:b/>":""}</w:rPr>${String(line).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").split("\n").map(t=>`<w:t xml:space="preserve">${html(t)}</w:t>`).join("<w:br/>")}</w:r></w:p>`;
+  let content=para(key?"ĐÁP ÁN":"ĐỀ THI THỬ TỐT NGHIỆP THPT",true,true)+para(exam.title,true,true)+para("Môn: TIN HỌC · Thời gian làm bài: 50 phút",true,true)+para("Mã đề: "+exam.code,true,true);
+  if(!key) content+=para("Họ và tên: ......................................................................   Lớp: ............");
+  content+=para(sectionNames[0],true);
+  if(key){
+    for(let i=0;i<24;i+=6) content+=para(exam.part1.slice(i,i+6).map((q,j)=>`${i+j+1}. ${letters[q.a]}`).join("      "));
+  }else{
+    content+=para("Thí sinh trả lời từ Câu 1 đến Câu 24. Mỗi câu hỏi chỉ chọn một phương án.");
+    exam.part1.forEach((q,i)=>{content+=para(`Câu ${i+1}. ${q.p}`,true)+q.o.map((o,j)=>para(`${letters[j]}. ${o}`)).join("");});
+  }
+  content+=para(sectionNames[1],true);
+  content+=para(key?"Mỗi câu Phần I đúng được 0,25 điểm. Điểm mỗi câu Phần II khi đúng 0, 1, 2, 3, 4 ý lần lượt là 0; 0,10; 0,25; 0,50; 1,00.":"Trong mỗi ý a), b), c), d), chọn đúng hoặc sai. Làm Câu 1 và 2, sau đó chọn Câu 3 và 4 (Khoa học máy tính) hoặc Câu 5 và 6 (Tin học ứng dụng).");
+  exam.part2.forEach((q,i)=>{
+    if(i%2===0) content+=para(["Phần chung","Định hướng Khoa học máy tính","Định hướng Tin học ứng dụng"][i/2],true);
+    content+=key?para(`Câu ${i+1}. `+q.a.map((a,j)=>`${"abcd"[j]}) ${a?"Đúng":"Sai"}`).join("    ")):para(`Câu ${i+1}. ${q.p}`,true)+q.o.map((o,j)=>para(`${"abcd"[j]}) ${o}`)).join("");
+  });
+  const data=zip({
+    "[Content_Types].xml":'<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+    "_rels/.rels":'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+    "word/document.xml":`<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${content}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1080" w:right="1080" w:bottom="1080" w:left="1080"/></w:sectPr></w:body></w:document>`
+  });
+  download(data,`${key?"dap-an":"de-thi"}-${exam.code.replace(/[^\w-]/g,"_")}.docx`,"application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+}
+const setupSql=`
+create table if not exists public.tin12_exams (
+  id uuid primary key default gen_random_uuid(),
+  owner uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  exam jsonb not null
+);
+create table if not exists public.tin12_submissions (
+  exam_id uuid not null references public.tin12_exams(id) on delete cascade,
+  id uuid not null,
+  body jsonb not null,
+  created_at timestamptz not null default now(),
+  primary key (exam_id,id)
+);
+alter table public.tin12_exams enable row level security;
+alter table public.tin12_submissions enable row level security;
+revoke all on public.tin12_exams, public.tin12_submissions from public, anon, authenticated;
+grant select, insert on public.tin12_exams to authenticated;
+grant select on public.tin12_submissions to authenticated;
+drop policy if exists tin12_owner_read on public.tin12_exams;
+create policy tin12_owner_read on public.tin12_exams for select to authenticated using (owner=auth.uid());
+drop policy if exists tin12_owner_insert on public.tin12_exams;
+create policy tin12_owner_insert on public.tin12_exams for insert to authenticated with check (owner=auth.uid());
+drop policy if exists tin12_owner_submissions on public.tin12_submissions;
+create policy tin12_owner_submissions on public.tin12_submissions for select to authenticated using (
+  exists (select 1 from public.tin12_exams e where e.id=exam_id and e.owner=auth.uid())
+);
+create index if not exists tin12_submissions_created on public.tin12_submissions (created_at desc, exam_id, id);
+create or replace function public.tin12_open(exam_id uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'title', exam->'title', 'code', exam->'code',
+    'part1', (select jsonb_agg(q-'a' order by n) from jsonb_array_elements(exam->'part1') with ordinality x(q,n)),
+    'part2', (select jsonb_agg(q-'a' order by n) from jsonb_array_elements(exam->'part2') with ordinality x(q,n))
+  ) from public.tin12_exams where id=exam_id;
+$$;
+create or replace function public.tin12_submit(exam_id uuid, submission jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare track text := submission->>'track'; answer record;
+begin
+  if octet_length(submission::text)>8000
+    or coalesce(char_length(btrim(submission->>'name')),0) not between 1 and 100
+    or coalesce(char_length(btrim(submission->>'className')),0) not between 1 and 40
+    or coalesce(track,'') not in ('cs','ict')
+    or jsonb_typeof(submission->'answers') is distinct from 'object'
+  then raise exception 'Bài nộp không hợp lệ'; end if;
+  for answer in select * from jsonb_each(submission->'answers') loop
+    if not (
+      (answer.key ~ '^m([0-9]|1[0-9]|2[0-3])$' and answer.value::text ~ '^[0-3]$')
+      or ((answer.key ~ '^t[01]-[0-3]$'
+        or (track='cs' and answer.key ~ '^t[23]-[0-3]$')
+        or (track='ict' and answer.key ~ '^t[45]-[0-3]$'))
+        and jsonb_typeof(answer.value)='boolean')
+    ) then raise exception 'Câu trả lời không hợp lệ'; end if;
+  end loop;
+  insert into public.tin12_submissions (exam_id,id,body)
+  values ($1,(submission->>'id')::uuid,jsonb_build_object(
+    'name', submission->>'name', 'className', submission->>'className',
+    'track', track, 'answers', submission->'answers'
+  )) on conflict on constraint tin12_submissions_pkey do nothing;
+end;
+$$;
+revoke all on function public.tin12_open(uuid), public.tin12_submit(uuid,jsonb) from public, anon, authenticated;
+grant execute on function public.tin12_open(uuid), public.tin12_submit(uuid,jsonb) to anon, authenticated;
+`;
+function config(url,key){
+  const u=new URL(url.trim());
+  if(u.protocol!=="https:"||!u.hostname.endsWith(".supabase.co")||u.pathname!=="/"||u.username||u.password||u.port||u.search||u.hash) throw Error("Nhập Project URL dạng https://ten-du-an.supabase.co.");
+  key=key.trim();
+  if(!key.startsWith("sb_publishable_")) throw Error("Nhập Publishable key bắt đầu bằng sb_publishable_.");
+  return {url:u.origin,key};
+}
+async function request(path,{cfg=settings,method="GET",data,auth=false,prefer,range,timeout=15000}={}){
+  if(!cfg.url||!cfg.key) throw Error("Cấu hình Supabase trong mục Kết nối.");
+  if(auth&&!session) throw Error("Đăng nhập tài khoản giáo viên trong mục Kết nối.");
+  if(auth&&session.expires_at*1000<Date.now()+30000){
+    const refreshed=await request("/auth/v1/token?grant_type=refresh_token",{method:"POST",data:{refresh_token:session.refresh_token}});
+    session=refreshed;
+  }
+  const headers={apikey:cfg.key};
+  if(auth) headers.Authorization="Bearer "+session.access_token;
+  if(data!==undefined) headers["Content-Type"]="application/json";
+  if(prefer) headers.Prefer=prefer;
+  if(range) headers.Range=range;
+  const response=await fetch(cfg.url+path,{method,headers,body:data===undefined?undefined:JSON.stringify(data),signal:AbortSignal.timeout(timeout)});
+  const body=await response.text();
+  if(!response.ok){
+    let error={};
+    try {error=JSON.parse(body);} catch {}
+    throw Error(error.message||error.msg||error.error_description||"Yêu cầu thất bại ("+response.status+").");
+  }
+  return body?JSON.parse(body):null;
+}
+function rpc(name,data,cfg){return request("/rest/v1/rpc/"+name,{cfg,method:"POST",data});}
+let remoteRecords=[], historyPage=0;
+function renderResults(){
+  const local=read("records",[]);
+  const list=[...remoteRecords,...(historyPage===0?local:[])].sort((a,b)=>b.at.localeCompare(a.at));
+  view.innerHTML=`<section class="panel"><h2>Lịch sử nộp bài</h2><p class="muted">${session?"Mỗi lần nộp được ghi thành một dòng. Mỗi trang tải tối đa 100 bài từ lớp học.":"Đang xem bài luyện tập trên trình duyệt này. Đăng nhập trong mục Kết nối để xem bài gửi từ các thiết bị khác."}</p>
+  ${session?'<div class="actions"><button data-action="refresh">Tải bài nộp</button><button class="secondary" data-action="prev" '+(historyPage===0?'disabled':'')+'>Trang trước</button><button class="secondary" data-action="next" '+(remoteRecords.length<100?'disabled':'')+'>Trang sau</button><span>Trang '+(historyPage+1)+'</span></div>':""}
+  ${list.length?`<div class="table"><table><thead><tr><th>Thời gian</th><th>Học sinh</th><th>Lớp</th><th>Mã đề</th><th>Định hướng</th><th>Điểm</th><th>Chi tiết</th></tr></thead><tbody>${list.map((r,i)=>`<tr><td>${new Date(r.at).toLocaleString("vi-VN")}</td><td>${html(r.name)}</td><td>${html(r.className)}</td><td>${html(r.code)}</td><td>${branches[r.track]}</td><td><strong>${fmt(r.grade.total)}</strong></td><td><button class="secondary" data-action="detail" data-index="${i}">Xem bài</button></td></tr>`).join("")}</tbody></table></div>`:"<p>Chưa có bài nộp trên trang này.</p>"}<div id="detail"></div></section>`;
+  view.records=list;
+}
+function showDetail(record){
+  const {exam,answers,track}=record;
+  const label=value=>value===true?"Đúng":value===false?"Sai":"Bỏ trống";
+  $("detail").innerHTML=`<h3>${html(record.name)} · ${html(record.title)}</h3><p>Phần I ${fmt(record.grade.first)} · Phần II ${fmt(record.grade.second)}</p><div class="grid"><div><h4>${sectionNames[0]}</h4><ol>${exam.part1.map((q,i)=>`<li>${letters[answers["m"+i]]||"Bỏ trống"} · Đáp án ${letters[q.a]}</li>`).join("")}</ol></div><div><h4>${sectionNames[1]}</h4>${indices(track).map(i=>`<p><strong>Câu ${i+1}</strong><br>${exam.part2[i].a.map((a,j)=>`${"abcd"[j]}) ${label(answers["t"+i+"-"+j])} · Đáp án ${label(a)}`).join("<br>")}</p>`).join("")}</div></div>`;
+  $("detail").scrollIntoView({block:"start"});
+}
+async function loadResults(page=0){
+  const start=page*100;
+  const rows=await request("/rest/v1/tin12_submissions?select=id,created_at,body,tin12_exams!inner(exam)&order=created_at.desc,exam_id.asc,id.asc",{auth:true,range:`${start}-${start+99}`});
+  if(!rows.length&&page>0){ notice("Đã đến cuối danh sách."); return; }
+  remoteRecords=rows.map(r=>{
+    const exam=r.tin12_exams.exam;
+    return {...r.body,id:r.id,at:r.created_at,title:exam.title,code:exam.code,exam,grade:score(exam,r.body.answers,r.body.track)};
+  });
+  historyPage=page;
+  if(tab==="results") renderResults();
+}
+function renderSetup(){
+  view.innerHTML=`<section class="panel"><h2>Kết nối lớp học</h2><p>Để nhận bài từ các thiết bị khác, tạo một dự án Supabase, chạy tệp SQL bên dưới một lần trong <strong>SQL Editor</strong>, rồi tạo tài khoản giáo viên trong <strong>Authentication → Users</strong>.</p><div class="actions"><button class="secondary" data-action="sql">Tải SQL cài đặt</button></div><p>Sao chép Project URL và Publishable key của dự án. Sau khi đăng nhập, mở mục <strong>Ra đề</strong> để tạo liên kết gửi học sinh.</p>
+  <form id="setupForm"><div class="grid"><label class="field">Project URL<input name="url" type="url" required placeholder="https://ten-du-an.supabase.co" value="${html(settings.url)}"></label><label class="field">Publishable key<input name="key" required placeholder="sb_publishable_…" value="${html(settings.key)}"></label></div><button>Lưu kết nối</button></form></section>
+  <section class="panel"><h2>Cài đặt ra đề bằng AI</h2><p>Trên cùng dự án Supabase, triển khai Edge Function <strong>tin12-generate</strong> từ tệp <strong>tin12-generate.ts</strong>. Tắt mục Verify JWT ở cấp gateway vì hàm tự xác thực phiên qua Supabase Auth. Trong Edge Function Secrets, đặt <strong>OPENAI_API_KEY</strong> và <strong>TIN12_TEACHER_IDS</strong> (User UID của giáo viên, phân cách bằng dấu phẩy).</p></section><section class="panel"><h2>Tài khoản giáo viên</h2>${session?`<p>Đã đăng nhập · ${html(session.user.email)}</p><button class="secondary" data-action="signout">Đăng xuất</button>`:`<form id="login"><div class="grid"><label class="field">Email<input name="email" type="email" required autocomplete="username"></label><label class="field">Mật khẩu<input name="password" type="password" required autocomplete="current-password"></label></div><button>Đăng nhập</button></form>`}</section>`;
+}
+async function publish(){
+  validateExam(draft);
+  if(location.protocol!=="https:") throw Error("Mở ứng dụng từ địa chỉ HTTPS trên GitHub Pages để tạo liên kết học sinh.");
+  const [{id}]=await request("/rest/v1/tin12_exams?select=id",{method:"POST",data:{exam:draft},auth:true,prefer:"return=representation"});
+  const url=new URL(location.href);
+  url.hash=new URLSearchParams({de:id,s:settings.url,k:settings.key});
+  if(!$("share")) return;
+  $("share").innerHTML=`<p><label class="field">Liên kết thi đã tạo<input id="sharedLink" readonly value="${html(url.href)}"></label></p><button class="secondary" data-action="copy">Sao chép liên kết</button>`;
+}
+document.addEventListener("input",e=>{
+  const {meta,part,i,field,j}=e.target.dataset;
+  if(meta||part){
+    if(meta) draft[meta]=e.target.value;
+    else{
+      const q=draft[part][Number(i)], value=e.target.value;
+      if(field==="p") {
+        q.p=value;
+        e.target.closest("details").querySelector("summary").textContent=`Câu ${Number(i)+1} · ${value.split("\n")[0].slice(0,100)}`;
+      }
+      if(field==="o") q.o[Number(j)]=value;
+      if(field==="a"&&part==="part1") q.a=Number(value);
+      if(field==="a"&&part==="part2") q.a[Number(j)]=value==="true";
+    }
+    try{save("draft",draft);}catch{notice("Không thể lưu bản nháp trên thiết bị này.");}
+  }
+});
+view.addEventListener("change",e=>{
+  const el=e.target;
+  if(!attempt||attempt.ended||el.type!=="radio") return;
+  if(Date.now()>=attempt.deadline){tick();return;}
+  attempt.answers[el.name]=el.name.startsWith("m")?Number(el.value):el.value==="true";
+  try{persistAttempt();}catch{notice("Không thể lưu tạm câu trả lời trên thiết bị này.");}
+  updateProgress();
+});
+view.addEventListener("submit",async e=>{
+  e.preventDefault();
+  const form=e.target, values=Object.fromEntries(new FormData(form));
+  const button=form.querySelector("button");
+  button.disabled=true;
+  notice("");
+  try{
+    if(form.id==="generate") await generateExam(values);
+    if(form.id==="start"){
+      const name=values.name.trim(), className=values.className.trim();
+      if(!name||!className) throw Error("Nhập họ tên hoặc mã học sinh và lớp.");
+      const exam=structuredClone(shared?.exam||draft);
+      validateExam(exam);
+      const next={id:uid(),name,className,track:values.track,exam,answers:{},deadline:Date.now()+3000000,ended:false};
+      save("active."+(remoteId||"local"),next);
+      attempt=next;
+      render();window.scrollTo(0,0);
+    }
+    if(form.id==="setupForm"){
+      const next=config(values.url,values.key);
+      save("settings",next);
+      if(next.url!==settings.url||next.key!==settings.key){session=null;remoteRecords=[];historyPage=0;}
+      settings=next;
+      renderSetup();notice("Đã lưu kết nối.");
+    }
+    if(form.id==="login"){
+      session=await request("/auth/v1/token?grant_type=password",{method:"POST",data:values});
+      if(tab==="setup") renderSetup();
+    }
+  }catch(error){notice(error.message);}
+  finally{button.disabled=false;}
+});
+document.addEventListener("click",async e=>{
+  const btn=e.target.closest("button[data-tab],button[data-action]");
+  if(!btn) return;
+  const {tab:next,action}=btn.dataset;
+  try{
+    if(next){
+      if(attempt&&next!=="exam"){notice("Nộp bài trước khi chuyển mục.");return;}
+      navigate(next);
+      if(next==="results"&&session) await loadResults();
+      return;
+    }
+    if(action==="submit"){await submitAttempt();return;}
+    notice("");
+    if(action==="again"){result=null;render();}
+    if(action==="reload") location.reload();
+    if(action==="random"&&confirm("Thay bản nháp hiện tại bằng một đề từ ngân hàng mẫu?")){const exam=makeExam(true);save("draft",exam);draft=exam;renderAuthor();}
+    if(action==="word"||action==="key") exportWord(draft,action==="key");
+    if(action==="publish"){
+      btn.disabled=true;
+      try{await publish();}finally{btn.disabled=false;}
+    }
+    if(action==="copy"){
+      const link=$("sharedLink");
+      link.select();
+      try { await navigator.clipboard.writeText(link.value);notice("Đã sao chép liên kết."); }
+      catch { notice("Liên kết đã được chọn. Dùng Ctrl+C để sao chép."); }
+    }
+    if(action==="detail") showDetail(view.records[Number(btn.dataset.index)]);
+    if(["refresh","prev","next"].includes(action)){
+      btn.disabled=true;
+      try{await loadResults(action==="refresh"?0:historyPage+(action==="next"?1:-1));}finally{btn.disabled=false;}
+    }
+    if(action==="sql") download(setupSql,"tin12-supabase.sql","text/plain;charset=utf-8");
+    if(action==="signout"){
+      session=null;remoteRecords=[];historyPage=0;renderSetup();
+    }
+  }catch(error){notice(error.message);}
+});
+async function init(){
+  if(remoteId){
+    render();
+    try{
+      if(!validId(remoteId)) throw Error("Mã liên kết không hợp lệ.");
+      const query=new URLSearchParams(location.hash.slice(1));
+      const cfg=config(query.get("s")||"",query.get("k")||"");
+      const exam=await rpc("tin12_open",{exam_id:remoteId},cfg);
+      if(!exam) throw Error("Không tìm thấy đề thi.");
+      validateExam(exam);
+      shared={exam,config:cfg};
+    }catch(error){
+      view.innerHTML='<section class="panel"><h2>Chưa mở được đề</h2><button data-action="reload">Thử lại</button></section>';
+      notice(error.message);
+      return;
+    }
+  }
+  attempt=read("active."+(remoteId||"local"),null);
+  render();
+  if(attempt?.ended) notice("Bài đang chờ gửi. Bấm Nộp bài để gửi lại.");
+}
+init();
+</script></body></html>
