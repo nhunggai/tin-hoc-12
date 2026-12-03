@@ -274,26 +274,104 @@ function zip(files){
 }
 function exportWord(exam, key){
   validateExam(exam);
-  const para=(line,bold=false,center=false)=>`<w:p><w:pPr><w:spacing w:after="80"/>${center?'<w:jc w:val="center"/>':""}</w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="26"/>${bold?"<w:b/>":""}</w:rPr>${String(line).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").split("\n").map(t=>`<w:t xml:space="preserve">${html(t)}</w:t>`).join("<w:br/>")}</w:r></w:p>`;
-  let content=para(key?"ĐÁP ÁN":"ĐỀ THI THỬ TỐT NGHIỆP THPT",true,true)+para(exam.title,true,true)+para("Môn: TIN HỌC · Thời gian làm bài: 50 phút",true,true)+para("Mã đề: "+exam.code,true,true);
-  if(!key) content+=para("Họ và tên: ......................................................................   Lớp: ............");
-  content+=para(sectionNames[0],true);
-  if(key){
-    for(let i=0;i<24;i+=6) content+=para(exam.part1.slice(i,i+6).map((q,j)=>`${i+j+1}. ${letters[q.a]}`).join("      "));
-  }else{
-    content+=para("Thí sinh trả lời từ Câu 1 đến Câu 24. Mỗi câu hỏi chỉ chọn một phương án.");
-    exam.part1.forEach((q,i)=>{content+=para(`Câu ${i+1}. ${q.p}`,true)+q.o.map((o,j)=>para(`${letters[j]}. ${o}`)).join("");});
+  const w="http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+  const rel="http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  const pkg="http://schemas.openxmlformats.org/package/2006/relationships";
+  const xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const width=10206;
+  function run(text,{bold=false,italic=false,size=26,font="Times New Roman"}={}){
+    const clean=String(text).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").replace(/\r\n?/g,"\n").replace(/\t/g,"    ");
+    const lines=clean.split("\n").map(line=>`<w:t xml:space="preserve">${html(line)}</w:t>`).join("<w:br/>");
+    return `<w:r><w:rPr><w:rFonts w:ascii="${font}" w:hAnsi="${font}" w:eastAsia="${font}" w:cs="${font}"/>${bold?"<w:b/>":""}${italic?"<w:i/>":""}<w:sz w:val="${size}"/><w:szCs w:val="${size}"/></w:rPr>${lines}</w:r>`;
   }
-  content+=para(sectionNames[1],true);
-  content+=para(key?"Mỗi câu Phần I đúng được 0,25 điểm. Điểm mỗi câu Phần II khi đúng 0, 1, 2, 3, 4 ý lần lượt là 0; 0,10; 0,25; 0,50; 1,00.":"Trong mỗi ý a), b), c), d), chọn đúng hoặc sai. Làm Câu 1 và 2, sau đó chọn Câu 3 và 4 (Khoa học máy tính) hoặc Câu 5 và 6 (Tin học ứng dụng).");
+  function field(name,size=22,italic=false){
+    return `<w:fldSimple w:instr=" ${name} " w:dirty="true">${run("1",{size,italic})}</w:fldSimple>`;
+  }
+  function p(runs,{align="left",before=0,after=0,indent=0,next=false,keep=false,border=false}={}){
+    return `<w:p><w:pPr>${next?"<w:keepNext/>":""}${keep?"<w:keepLines/>":""}${border?'<w:pBdr><w:bottom w:val="single" w:sz="4" w:space="1"/></w:pBdr>':""}<w:spacing w:before="${before}" w:after="${after}" w:line="240" w:lineRule="auto"/>${indent?`<w:ind w:left="${indent}"/>`:""}<w:jc w:val="${align}"/></w:pPr>${runs}</w:p>`;
+  }
+  function table(widths,rows){
+    const grid=widths.map(n=>`<w:gridCol w:w="${n}"/>`).join("");
+    const body=rows.map(row=>`<w:tr><w:trPr><w:cantSplit/></w:trPr>${row.map((cell,i)=>`<w:tc><w:tcPr><w:tcW w:w="${widths[i]}" w:type="dxa"/></w:tcPr>${cell}</w:tc>`).join("")}</w:tr>`).join("");
+    return `<w:tbl><w:tblPr><w:tblW w:w="${width}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${grid}</w:tblGrid>${body}</w:tbl>`;
+  }
+  const heading=(text,options={})=>p(run(text,{bold:true}),{before:65,next:true,...options});
+  const lead=(label,text,options={})=>p(run(label,{bold:true})+run(text),options);
+  function prompt(q,i){
+    const lines=q.p.replace(/\r\n?/g,"\n").split("\n");
+    const codeStart=lines.findIndex((line,index)=>index>0&&/^\s*(?:def\s|for\s|while\s|[A-Za-z_]\w*\s*=|print\s*\(|#include|SELECT\s)/.test(line));
+    const stem=codeStart<0?lines:lines.slice(0,codeStart);
+    const intro=lead(`Câu ${i+1}: `,stem.join("\n"),{before:40,next:true});
+    if(codeStart<0) return intro;
+    return intro+p(run(lines.slice(codeStart).join("\n"),{font:"Courier New",size:22}),{indent:250,next:true,keep:true});
+  }
+  const canvas=typeof document.createElement==="function"?document.createElement("canvas"):null;
+  const ctx=canvas?.getContext?.("2d");
+  if(ctx) ctx.font='13pt "Times New Roman"';
+  function options(question){
+    const lengths=question.o.map(o=>o.includes("\n")?Infinity:ctx?ctx.measureText(o).width*15:o.length*135);
+    const needed=Math.max(...lengths)+590;
+    const columns=needed<2400?4:needed<4850?2:1;
+    const compact=question.o.every(o=>o.length<180&&!o.includes("\n"));
+    const paragraphs=question.o.map((o,j)=>lead(letters[j]+". ",o,{indent:215,keep:true,next:compact&&j<4-columns}));
+    if(columns===1) return paragraphs.join("");
+    const widths=Array.from({length:columns},(_,i)=>Math.floor((i+1)*width/columns)-Math.floor(i*width/columns));
+    const rows=Array.from({length:4/columns},(_,i)=>paragraphs.slice(i*columns,(i+1)*columns));
+    return table(widths,rows);
+  }
+
+  const title="KỲ THI THỬ TỐT NGHIỆP TRUNG HỌC PHỔ THÔNG";
+  const left=p(run("ĐỀ LUYỆN TẬP",{bold:true}),{align:"center",border:true})+
+    p(run(key?"ĐÁP ÁN":"ĐỀ THI THỬ",{bold:true}),{align:"center"})+
+    (key?"":p(run("(Đề thi có ",{italic:true,size:24})+field("NUMPAGES",24,true)+run(" trang)",{italic:true,size:24}),{align:"center"}));
+  const right=p(run(title,{bold:true}),{align:"center"})+
+    p(run("Môn thi: TIN HỌC",{bold:true}),{align:"center"})+
+    p(run("Thời gian làm bài 50 phút, không kể thời gian phát đề",{italic:true}),{align:"center"});
+  let content=table([3210,width-3210],[[left,right]]);
+  if(exam.title.trim()!=="Đề luyện tập tốt nghiệp THPT môn Tin học"){
+    content+=p(run(exam.title,{bold:true}),{align:"center",before:60,next:true});
+  }
+  const codeParagraph=`<w:p><w:pPr><w:pBdr><w:top w:val="single" w:sz="6" w:space="2"/><w:left w:val="single" w:sz="6" w:space="2"/><w:bottom w:val="single" w:sz="6" w:space="2"/><w:right w:val="single" w:sz="6" w:space="2"/></w:pBdr><w:ind w:left="70" w:right="70"/><w:jc w:val="center"/></w:pPr>${run("Mã đề: "+exam.code,{bold:true})}</w:p>`;
+  const identity=key?p(run("")):p(run("Số báo danh: ....................................................................",{bold:true}))+p(run("Họ, tên thí sinh: ...............................................................",{bold:true}));
+  content+=p(run("",{size:9}),{next:true})+table([width-2450,2450],[[identity,codeParagraph]]);
+  if(key){
+    content+=heading("PHẦN I. Trắc nghiệm nhiều lựa chọn");
+    for(let i=0;i<24;i+=6) content+=p(run(exam.part1.slice(i,i+6).map((q,j)=>`${i+j+1}. ${letters[q.a]}`).join("      ")));
+  }else{
+    content+=lead("PHẦN I. ","Thí sinh trả lời từ Câu 1 đến Câu 24. Mỗi câu hỏi thí sinh chỉ chọn một phương án.",{before:90,next:true});
+    exam.part1.forEach((q,i)=>{content+=prompt(q,i)+options(q);});
+  }
+  content+=key?heading("PHẦN II. Trắc nghiệm đúng sai"):
+    lead("PHẦN II. ","Thí sinh trả lời 4 câu hỏi. Trong mỗi ý a), b), c), d) ở mỗi câu, thí sinh chọn đúng hoặc sai.",{before:95,next:true});
+  content+=heading("A. Phần chung dành cho tất cả các thí sinh");
   exam.part2.forEach((q,i)=>{
-    if(i%2===0) content+=para(["Phần chung","Định hướng Khoa học máy tính","Định hướng Tin học ứng dụng"][i/2],true);
-    content+=key?para(`Câu ${i+1}. `+q.a.map((a,j)=>`${"abcd"[j]}) ${a?"Đúng":"Sai"}`).join("    ")):para(`Câu ${i+1}. ${q.p}`,true)+q.o.map((o,j)=>para(`${"abcd"[j]}) ${o}`)).join("");
+    if(i===2){
+      content+=heading("B. Phần riêng");
+      if(!key) content+=p(run("Thí sinh chỉ được phép chọn một trong hai phần: Khoa học máy tính (Câu 3 và Câu 4) hoặc Tin học ứng dụng (Câu 5 và Câu 6). Thí sinh không được tính điểm nếu làm cả hai phần.",{italic:true}),{next:true});
+      content+=heading("B1. Khoa học máy tính");
+    }
+    if(i===4) content+=heading("B2. Tin học ứng dụng");
+    if(key){
+      content+=lead(`Câu ${i+1}: `,q.a.map((a,j)=>`${"abcd"[j]}) ${a?"Đúng":"Sai"}`).join("     "));
+    }else{
+      content+=prompt(q,i)+q.o.map((o,j)=>lead(`${"abcd"[j]}) `,o,{indent:215,keep:true})).join("");
+    }
   });
+  if(key){
+    content+=p(run("Phần I: Mỗi câu đúng được 0,25 điểm. Phần II: Mỗi câu đúng 0, 1, 2, 3 hoặc 4 ý lần lượt được 0; 0,10; 0,25; 0,50 hoặc 1,00 điểm."),{before:120});
+  }else{
+    content+=heading("-------------------- HẾT --------------------",{align:"center",before:160});
+    content+=p(run("- Thí sinh không được sử dụng tài liệu;",{italic:true,size:24}),{next:true});
+    content+=p(run("- Giám thị không giải thích gì thêm.",{italic:true,size:24}));
+  }
+  const footer=p(run("Trang ",{size:22})+field("PAGE")+run(" / ",{size:22})+field("NUMPAGES")+run(" - Mã đề thi "+exam.code,{size:22}),{align:"right"});
   const data=zip({
-    "[Content_Types].xml":'<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
-    "_rels/.rels":'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
-    "word/document.xml":`<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${content}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1080" w:right="1080" w:bottom="1080" w:left="1080"/></w:sectPr></w:body></w:document>`
+    "[Content_Types].xml":`${xml}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/></Types>`,
+    "_rels/.rels":`${xml}<Relationships xmlns="${pkg}"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="word/document.xml"/></Relationships>`,
+    "word/_rels/document.xml.rels":`${xml}<Relationships xmlns="${pkg}"><Relationship Id="rId1" Type="${rel}/footer" Target="footer1.xml"/><Relationship Id="rId2" Type="${rel}/settings" Target="settings.xml"/></Relationships>`,
+    "word/settings.xml":`${xml}<w:settings xmlns:w="${w}"><w:updateFields w:val="true"/></w:settings>`,
+    "word/footer1.xml":`${xml}<w:ftr xmlns:w="${w}">${footer}</w:ftr>`,
+    "word/document.xml":`${xml}<w:document xmlns:w="${w}" xmlns:r="${rel}"><w:body>${content}<w:sectPr><w:footerReference w:type="default" r:id="rId1"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1080" w:right="850" w:bottom="1020" w:left="850" w:header="420" w:footer="420" w:gutter="0"/></w:sectPr></w:body></w:document>`
   });
   download(data,`${key?"dap-an":"de-thi"}-${exam.code.replace(/[^\w-]/g,"_")}.docx`,"application/vnd.openxmlformats-officedocument.wordprocessingml.document");
 }
