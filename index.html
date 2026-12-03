@@ -1,12 +1,21 @@
 <!doctype html>
-<html lang="vi"><head>
+<html lang="vi">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tin học 12 | Phòng thi thử</title>
 <style>
 :root{font-family:"Segoe UI",system-ui,sans-serif;color:#172b38;background:#f2f6f5;line-height:1.55;--ink:#123d38;--green:#075b49;--border:#cbdad6}*{box-sizing:border-box}body{margin:0}header{background:#102c2a;color:white}header>div,main{max-width:1120px;margin:auto;padding:18px 24px}header>div{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.brand{font-size:1.2rem;font-weight:800;letter-spacing:.03em}nav,.actions,.metrics{display:flex;flex-wrap:wrap;gap:10px;align-items:center}button,input,select,textarea{font:inherit}button{border:1px solid transparent;border-radius:8px;padding:9px 15px;font-weight:650;cursor:pointer;background:var(--green);color:white}button.secondary,nav button{background:transparent;border-color:var(--border);color:inherit}nav button[aria-current]{background:white;color:#102c2a}button:disabled{opacity:.55;cursor:wait}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #c77717;outline-offset:3px}.hero{margin:14px 0 24px;padding:clamp(22px,5vw,52px);border-radius:20px;background:linear-gradient(125deg,#123d38,#176052);color:#fff}.hero p{max-width:65ch}.eyebrow{font-weight:750;color:#a9e6cf;letter-spacing:.08em}.hero h1{font-size:clamp(2rem,5vw,3.5rem);line-height:1.1;margin:.25em 0}.metrics span{border:1px solid #7db6a7;border-radius:8px;padding:5px 12px}.panel,fieldset,details.editor{background:#fff;border:1px solid var(--border);border-radius:12px;padding:18px;margin:0 0 14px;min-width:0}.panel h2{margin-top:0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:16px}label.field{display:grid;gap:5px;margin-bottom:12px;font-weight:650}input:not([type=radio]),select,textarea{width:100%;padding:8px 10px;border:1px solid #9aafab;border-radius:7px;background:#fff;color:#172b38}textarea{min-height:65px;resize:vertical}.muted{color:#4b6469}.sticky{position:sticky;top:0;z-index:2;background:#e4f2ed;border:1px solid var(--border);padding:12px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}legend,summary{font-weight:700}summary{cursor:pointer}.prompt{white-space:pre-wrap;overflow-wrap:anywhere}.option{display:flex;gap:9px;align-items:baseline;padding:6px 0}.option input{flex:none}.option:has(input:checked){color:var(--green);font-weight:650}.tf{border-top:1px solid var(--border);padding:8px 0}.tf p{margin:0}.tf label{display:inline-block;margin-right:18px}.table{overflow:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--border);white-space:nowrap}#notice:not(:empty){background:#fff1cc;border:1px solid #d4ad48;border-radius:8px;padding:10px;margin-bottom:12px}a{color:var(--green)}footer{margin:22px 0}[hidden]{display:none!important}
 </style>
-</head><body><header><div><span class="brand">TIN HỌC 12 · PHÒNG THI THỬ</span><nav aria-label="Chức năng" id="nav"></nav></div></header><main><section class="hero" id="hero"><div class="eyebrow">ÔN THI TỐT NGHIỆP THPT</div><h1>Phòng thi thử Tin học</h1><p>Soạn đề, tổ chức thi và xem bài nộp theo định dạng kỳ thi tốt nghiệp THPT năm 2025.</p><div class="metrics"><span>50 phút</span><span>24 câu chọn đáp án</span><span>4 câu đúng/sai cho mỗi thí sinh</span></div></section><div id="notice" role="status"></div><div id="view"></div><footer><a href="https://vqa.moet.gov.vn/vi/news/tin-tuc-su-kien/de-thi-tham-khao-ky-thi-tot-nghiep-thpt-tu-nam-2025-159.html" target="_blank" rel="noopener">Đề tham khảo của Bộ Giáo dục và Đào tạo</a></footer></main><script>
+</head>
+<body>
+<header><div><span class="brand">TIN HỌC 12 · PHÒNG THI THỬ</span><nav aria-label="Chức năng" id="nav"></nav></div></header>
+<main>
+<section class="hero" id="hero"><div class="eyebrow">ÔN THI TỐT NGHIỆP THPT</div><h1>Phòng thi thử Tin học</h1><p>Chọn đề có sẵn và luyện tập theo định dạng kỳ thi tốt nghiệp THPT.</p><div class="metrics"><span>50 phút</span><span>24 câu chọn đáp án</span><span>4 câu đúng/sai cho mỗi thí sinh</span></div></section>
+<div id="notice" role="status"></div><div id="view"></div>
+<footer><a id="workspaceLink" hidden></a> <a href="https://vqa.moet.gov.vn/vi/news/tin-tuc-su-kien/de-thi-tham-khao-ky-thi-tot-nghiep-thpt-tu-nam-2025-159.html" target="_blank" rel="noopener">Đề tham khảo của Bộ Giáo dục và Đào tạo</a></footer>
+</main>
+<script>
 "use strict";
 const sampleRows = [
 ["Hệ thống nào thể hiện khả năng học từ dữ liệu của AI?","Bộ lọc thư rác cải thiện sau khi được huấn luyện","Đồng hồ đếm ngược","Công tắc đèn cơ học","Chương trình in bảng cửu chương",0],
@@ -90,7 +99,23 @@ function makeExam(random=false) {
 let draft=read("draft",makeExam());
 let settings=read("settings",{url:"https://gdegtgtrykplcuqrokrs.supabase.co",key:"sb_publishable_Jwa2rqfjcH2Kw-5ZeI5ApA_WJl3fs_P"});
 let session=null, shared=null, attempt=null, result=null, tab="exam", timer=null;
-const remoteId = new URLSearchParams(location.hash.slice(1)).get("de");
+const route = new URLSearchParams(location.hash.slice(1));
+const remoteId = route.get("de");
+const teacherMode = !route.has("de") && route.has("gv");
+const catalogMode = !teacherMode && !route.has("de") && !route.has("mau");
+let catalog = [], catalogPage = 0, catalogLoading = true, catalogError = false;
+const workspaceUrl = hash => {
+  const url = new URL(location.href);
+  url.hash = hash;
+  return url.href;
+};
+if(teacherMode) tab="setup";
+else if(catalogMode) tab="catalog";
+const workspaceLink = $("workspaceLink");
+workspaceLink.hidden = Boolean(remoteId);
+workspaceLink.href = workspaceUrl(teacherMode ? "" : "gv");
+workspaceLink.textContent = teacherMode ? "Trang học sinh" : "Khu vực giáo viên";
+window.addEventListener("hashchange",()=>location.reload());
 const validId = value => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value||"");
 const notice = message => { $("notice").textContent=message||""; };
 function indices(track){ return track==="cs" ? [0,1,2,3] : [0,1,4,5]; }
@@ -110,13 +135,42 @@ function navigate(next){
 }
 function render(){
   clearInterval(timer);
-  const navItems=remoteId ? [["exam","Thi online"]] : [["exam","Thi online"],["author","Ra đề"],["results","Bài nộp"],["setup","Kết nối"]];
+  const navItems=teacherMode ? [["author","Ra đề"],["results","Bài nộp"],["setup","Kết nối"]] : [[catalogMode?"catalog":"exam",catalogMode?"Chọn đề":"Làm bài"]];
   $("nav").innerHTML=navItems.map(([id,label])=>`<button data-tab="${id}" ${id===tab?'aria-current="page"':""}>${label}</button>`).join("");
-  $("hero").hidden=tab!=="exam"||!!attempt||!!result;
+  $("hero").hidden=!catalogMode;
+  if(tab==="catalog") renderCatalog();
   if(tab==="exam") renderExam();
   if(tab==="author") renderAuthor();
   if(tab==="results") renderResults();
   if(tab==="setup") renderSetup();
+}
+function renderCatalog(){
+  const sampleLabel=read("active.local",null)?"Tiếp tục đề luyện tập":"Chọn đề luyện tập";
+  view.innerHTML=`<section class="panel"><h2>Chọn đề để làm</h2>
+  <p><a href="${html(workspaceUrl("mau"))}">${sampleLabel} · Mã đề 0501</a></p>
+  <h3>Đề giáo viên đã mở thi</h3>
+  ${catalogLoading?'<p>Đang tải danh sách đề…</p>':catalogError?
+    '<p>Chưa tải được danh sách đề.</p><button class="secondary" data-action="catalog-retry">Thử lại</button>':
+    catalog.length?`<div class="table"><table><thead><tr><th>Mã đề</th><th>Tên đề</th><th>Thao tác</th></tr></thead>
+    <tbody>${catalog.map(exam=>`<tr><td>${html(exam.code)}</td><td>${html(exam.title)}</td><td><a href="${html(workspaceUrl(new URLSearchParams({de:exam.id})))}">Chọn đề</a></td></tr>`).join("")}</tbody></table></div>
+    <div class="actions">${catalogPage>0?'<button class="secondary" data-action="catalog-prev">Trang trước</button>':""}${catalog.length===30?'<button class="secondary" data-action="catalog-next">Trang sau</button>':""}</div>`:
+    '<p>Chưa có đề được mở thi.</p>'}</section>`;
+}
+async function loadCatalog(page=0){
+  try{
+    const rows=await rpc("tin12_list_published",{page_number:page});
+    if(rows.length||page===0){
+      catalog=rows;
+      catalogPage=page;
+    }else notice("Đã đến cuối danh sách đề.");
+    catalogError=false;
+  }catch{
+    if(page===0) catalogError=true;
+    else notice("Chưa tải được trang đề. Hãy thử lại.");
+  }finally{
+    catalogLoading=false;
+    render();
+  }
 }
 function renderExam(){
   if(remoteId && !shared){
@@ -140,11 +194,11 @@ function renderExam(){
     return;
   }
   if(result){
-    view.innerHTML=`<section class="panel"><h2>Đã nộp bài</h2><p>${html(result.name)} · Mã đề ${html(result.code)}</p>${result.grade?`<p><strong>${fmt(result.grade.total)} / 10</strong> · Phần I ${fmt(result.grade.first)} · Phần II ${fmt(result.grade.second)}</p>`:"<p>Bài đã được gửi đến giáo viên.</p>"}<button data-action="again">Làm bài mới</button></section>`;
+    view.innerHTML=`<section class="panel"><h2>Đã nộp bài</h2><p>${html(result.name)} · Mã đề ${html(result.code)}</p>${result.grade?`<p><strong>${fmt(result.grade.total)} / 10</strong> · Phần I ${fmt(result.grade.first)} · Phần II ${fmt(result.grade.second)}</p>`:"<p>Bài đã được gửi đến giáo viên.</p>"}<div class="actions"><a href="${html(workspaceUrl(""))}">Chọn đề khác</a><button class="secondary" data-action="again">Làm lại đề này</button></div></section>`;
     return;
   }
-  const source=shared?.exam||draft;
-  view.innerHTML=`<section class="panel"><h2>${html(source.title)}</h2><p>Mã đề <strong>${html(source.code)}</strong> · Thang điểm 10</p><p>Phần I làm đủ 24 câu. Phần II làm câu 1–2 và hai câu của định hướng đã chọn.</p><p class="muted">${shared?"Kết quả được gửi cho giáo viên khi nộp bài.":"Bài luyện tập được lưu trên trình duyệt này."}</p>
+  const source=shared?.exam??makeExam();
+  view.innerHTML=`<section class="panel"><p><a href="${html(workspaceUrl(""))}">Về danh sách đề</a></p><h2>${html(source.title)}</h2><p>Mã đề <strong>${html(source.code)}</strong> · Thang điểm 10</p><p>Phần I làm đủ 24 câu. Phần II làm câu 1–2 và hai câu của định hướng đã chọn.</p><p class="muted">${shared?"Kết quả được gửi cho giáo viên khi nộp bài.":"Bài luyện tập được lưu trên trình duyệt này."}</p>
   <form id="start"><div class="grid"><label class="field">Họ và tên hoặc mã học sinh<input name="name" required maxlength="100" autocomplete="off"></label><label class="field">Lớp<input name="className" required maxlength="40" autocomplete="off"></label><label class="field">Định hướng<select name="track"><option value="cs">${branches.cs}</option><option value="ict">${branches.ict}</option></select></label></div><button>Bắt đầu làm bài</button></form></section>`;
 }
 function updateProgress(){ if($("progress")&&attempt) $("progress").textContent=`Đã trả lời ${Object.keys(attempt.answers).length}/40 ý`; }
@@ -466,6 +520,18 @@ language sql stable security definer set search_path = '' as $$
   ) from public.tin12_exams where id=exam_id and published;
 $$;
 
+create or replace function public.tin12_list_published(page_number integer default 0)
+returns table (id uuid, title text, code text)
+language sql stable security definer set search_path = '' as $$
+  select e.id, e.exam->>'title', e.exam->>'code'
+  from public.tin12_exams e
+  where e.published
+  order by e.created_at desc, e.id
+  limit 30 offset (greatest(page_number, 0)::bigint * 30);
+$$;
+revoke all on function public.tin12_list_published(integer) from public, anon, authenticated;
+grant execute on function public.tin12_list_published(integer) to anon, authenticated;
+
 create or replace function public.tin12_grade(exam jsonb, body jsonb) returns jsonb
 language plpgsql immutable set search_path = '' as $$
 declare
@@ -673,11 +739,12 @@ view.addEventListener("submit",async e=>{
   button.disabled=true;
   notice("");
   try{
+    if(!teacherMode && form.id!=="start") return;
     if(form.id==="generate") await generateExam(values);
     if(form.id==="start"){
       const name=values.name.trim(), className=values.className.trim();
       if(!name||!className) throw Error("Nhập họ tên hoặc mã học sinh và lớp.");
-      const exam=structuredClone(shared?.exam||draft);
+      const exam=structuredClone(shared?.exam??makeExam());
       validateExam(exam);
       const next={id:uid(),name,className,track:values.track,exam,answers:{},deadline:Date.now()+3000000,ended:false};
       save("active."+(remoteId||"local"),next);
@@ -704,6 +771,7 @@ document.addEventListener("click",async e=>{
   const {tab:next,action}=btn.dataset;
   try{
     if(next){
+      if(!teacherMode) return;
       if(attempt&&next!=="exam"){notice("Nộp bài trước khi chuyển mục.");return;}
       navigate(next);
       if(next==="results"&&session) await loadResults();
@@ -714,6 +782,11 @@ document.addEventListener("click",async e=>{
     notice("");
     if(action==="again"){result=null;render();}
     if(action==="reload") location.reload();
+    if(catalogMode && ["catalog-retry","catalog-prev","catalog-next"].includes(action)){
+      btn.disabled=true;
+      await loadCatalog(action==="catalog-retry"?0:catalogPage+(action==="catalog-next"?1:-1));
+    }
+    if(!teacherMode) return;
     if(action==="random"&&confirm("Thay bản nháp hiện tại bằng một đề từ ngân hàng mẫu?")){const exam=makeExam(true);save("draft",exam);draft=exam;renderAuthor();}
     if(action==="word"||action==="key") exportWord(draft,action==="key");
     if(["publish","save-exam","open-exam","library-refresh","library-prev","library-next"].includes(action)){
@@ -750,12 +823,16 @@ document.addEventListener("click",async e=>{
   }catch(error){notice(error.message);}
 });
 async function init(){
-  if(remoteId){
+  if(teacherMode || catalogMode){
+    render();
+    if(catalogMode) await loadCatalog();
+    return;
+  }
+  if(route.has("de")){
     render();
     try{
       if(!validId(remoteId)) throw Error("Mã liên kết không hợp lệ.");
-      const query=new URLSearchParams(location.hash.slice(1));
-      const cfg=config(query.get("s")||"",query.get("k")||"");
+      const cfg=route.has("s")||route.has("k")?config(route.get("s")||"",route.get("k")||""):settings;
       const exam=await rpc("tin12_open",{exam_id:remoteId},cfg);
       if(!exam) throw Error("Không tìm thấy đề thi.");
       validateExam(exam);
@@ -771,4 +848,6 @@ async function init(){
   if(attempt?.ended) notice("Bài đang chờ gửi. Bấm Nộp bài để gửi lại.");
 }
 init();
-</script></body></html>
+</script>
+</body>
+</html>
