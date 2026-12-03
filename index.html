@@ -11,6 +11,10 @@
 <body>
 <header><div><span class="brand">TIN HỌC 12 · PHÒNG THI THỬ</span><nav aria-label="Chức năng" id="nav"></nav></div></header>
 <main>
+<aside class="panel" id="officialApp" hidden aria-label="Ứng dụng chính thức">
+  <strong>Tin học THPT đã có địa chỉ mới.</strong>
+  <a href="https://tin12-platform.vercel.app/">Mở ứng dụng chính thức</a>
+</aside>
 <section class="hero" id="hero"><div class="eyebrow">ÔN THI TỐT NGHIỆP THPT</div><h1>Phòng thi thử Tin học</h1><p>Chọn đề có sẵn và luyện tập theo định dạng kỳ thi tốt nghiệp THPT.</p><div class="metrics"><span>50 phút</span><span>24 câu chọn đáp án</span><span>4 câu đúng/sai cho mỗi thí sinh</span></div></section>
 <div id="notice" role="status"></div><div id="view"></div>
 <footer><a id="workspaceLink" hidden></a> <a href="https://vqa.moet.gov.vn/vi/news/tin-tuc-su-kien/de-thi-tham-khao-ky-thi-tot-nghiep-thpt-tu-nam-2025-159.html" target="_blank" rel="noopener">Đề tham khảo của Bộ Giáo dục và Đào tạo</a></footer>
@@ -103,6 +107,7 @@ const route = new URLSearchParams(location.hash.slice(1));
 const remoteId = route.get("de");
 const teacherMode = !route.has("de") && route.has("gv");
 const catalogMode = !teacherMode && !route.has("de") && !route.has("mau");
+document.getElementById("officialApp").hidden = !catalogMode && !teacherMode;
 let catalog = [], catalogPage = 0, catalogLoading = true, catalogError = false;
 const workspaceUrl = hash => {
   const url = new URL(location.href);
