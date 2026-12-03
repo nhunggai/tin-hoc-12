@@ -201,7 +201,7 @@ function authorField(q,i,type){
 function renderAuthor(){
   view.innerHTML=`<section class="panel"><h2>Soạn đề thi</h2><div class="grid"><label class="field">Tên đề<input data-meta="title" maxlength="160" value="${html(draft.title)}"></label><label class="field">Mã đề<input data-meta="code" maxlength="16" value="${html(draft.code)}"></label></div>
   <p class="muted">Mở từng câu để sửa nội dung và đáp án. Bản nháp tự lưu trên trình duyệt.</p>
-  <div class="actions"><button data-action="random">Tạo đề từ ngân hàng mẫu</button><button class="secondary" data-action="word">Tải đề Word</button><button class="secondary" data-action="key">Tải đáp án Word</button><button class="secondary" data-action="publish">Tạo liên kết thi</button></div><div id="share"></div></section>
+  <div class="actions"><button data-action="random">Tạo đề từ ngân hàng mẫu</button><button class="secondary" data-action="word">Tải đề Word</button><button class="secondary" data-action="key">Tải đáp án Word</button><button class="secondary" data-action="save-exam">Lưu vào kho đề</button><button class="secondary" data-action="publish">Tạo liên kết thi</button></div><div id="share"></div></section>
   <section class="panel"><h2>Tạo đề bằng AI</h2><form id="generate">
   <div class="grid"><label class="field">Chủ đề ưu tiên (không bắt buộc)<input name="focus" maxlength="600" placeholder="Ví dụ: Cơ sở dữ liệu, HTML/CSS"></label><label class="field">Độ khó<select name="difficulty"><option value="cân đối">Cân đối</option><option value="cơ bản">Cơ bản</option><option value="nâng cao">Nâng cao</option></select></label></div>
   <p class="muted">Đăng nhập bằng tài khoản giáo viên đã được cấp quyền. Kiểm tra câu hỏi và đáp án trước khi giao đề.</p><button type="submit">Tạo đề bằng OpenAI</button></form></section>
@@ -439,6 +439,76 @@ $$;
 revoke all on function public.tin12_open(uuid), public.tin12_submit(uuid,jsonb) from public, anon, authenticated;
 grant execute on function public.tin12_open(uuid), public.tin12_submit(uuid,jsonb) to anon, authenticated;
 `;
+const librarySql=`
+begin;
+alter table public.tin12_exams
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists published boolean not null default true;
+alter table public.tin12_submissions add column if not exists grade jsonb;
+create index if not exists tin12_exams_owner_date on public.tin12_exams (owner, created_at desc, id);
+grant update (published) on public.tin12_exams to authenticated;
+do $$ begin
+  if not exists (
+    select 1 from pg_policies where schemaname='public' and tablename='tin12_exams' and policyname='tin12_owner_publish'
+  ) then
+    create policy tin12_owner_publish on public.tin12_exams for update to authenticated
+      using (owner=auth.uid() and not published)
+      with check (owner=auth.uid() and published);
+  end if;
+end $$;
+
+create or replace function public.tin12_open(exam_id uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'title', exam->'title', 'code', exam->'code',
+    'part1', (select jsonb_agg(q-'a' order by n) from jsonb_array_elements(exam->'part1') with ordinality x(q,n)),
+    'part2', (select jsonb_agg(q-'a' order by n) from jsonb_array_elements(exam->'part2') with ordinality x(q,n))
+  ) from public.tin12_exams where id=exam_id and published;
+$$;
+
+create or replace function public.tin12_grade(exam jsonb, body jsonb) returns jsonb
+language plpgsql immutable set search_path = '' as $$
+declare
+  answers jsonb := body->'answers';
+  track text := body->>'track';
+  first_points integer := 0;
+  second_points integer := 0;
+  hits integer;
+  i integer;
+  j integer;
+begin
+  for i in 0..23 loop
+    if answers->('m'||i) = exam->'part1'->i->'a' then first_points := first_points+25; end if;
+  end loop;
+  foreach i in array (case when track='cs' then array[0,1,2,3] else array[0,1,4,5] end) loop
+    hits := 0;
+    for j in 0..3 loop
+      if answers->('t'||i||'-'||j) = exam->'part2'->i->'a'->j then hits := hits+1; end if;
+    end loop;
+    second_points := second_points+(array[0,10,25,50,100])[hits+1];
+  end loop;
+  return jsonb_build_object('first',first_points/100.0,'second',second_points/100.0,'total',(first_points+second_points)/100.0);
+end $$;
+
+create or replace function public.tin12_grade_submission() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare answer_key jsonb;
+begin
+  select exam into answer_key from public.tin12_exams where id=new.exam_id and published;
+  if not found then raise exception 'Đề chưa được mở hoặc không tồn tại.'; end if;
+  new.grade := public.tin12_grade(answer_key,new.body);
+  return new;
+end $$;
+revoke all on function public.tin12_grade(jsonb,jsonb), public.tin12_grade_submission() from public, anon, authenticated;
+create or replace trigger tin12_grade_submission before insert on public.tin12_submissions
+  for each row execute function public.tin12_grade_submission();
+
+update public.tin12_submissions s
+set grade=public.tin12_grade(e.exam,s.body)
+from public.tin12_exams e where s.exam_id=e.id and s.grade is null;
+alter table public.tin12_submissions alter column grade set not null;
+commit;
+`;
 function config(url,key){
   const u=new URL(url.trim());
   if(u.protocol!=="https:"||!u.hostname.endsWith(".supabase.co")||u.pathname!=="/"||u.username||u.password||u.port||u.search||u.hash) throw Error("Nhập Project URL dạng https://ten-du-an.supabase.co.");
@@ -471,7 +541,7 @@ function rpc(name,data,cfg){return request("/rest/v1/rpc/"+name,{cfg,method:"POS
 let remoteRecords=[], historyPage=0;
 function renderResults(){
   const local=read("records",[]);
-  const list=[...remoteRecords,...(historyPage===0?local:[])].sort((a,b)=>b.at.localeCompare(a.at));
+  const list=(session?[...remoteRecords]:local).sort((a,b)=>b.at.localeCompare(a.at));
   view.innerHTML=`<section class="panel"><h2>Lịch sử nộp bài</h2><p class="muted">${session?"Mỗi lần nộp được ghi thành một dòng. Mỗi trang tải tối đa 100 bài từ lớp học.":"Đang xem bài luyện tập trên trình duyệt này. Đăng nhập trong mục Kết nối để xem bài gửi từ các thiết bị khác."}</p>
   ${session?'<div class="actions"><button data-action="refresh">Tải bài nộp</button><button class="secondary" data-action="prev" '+(historyPage===0?'disabled':'')+'>Trang trước</button><button class="secondary" data-action="next" '+(remoteRecords.length<100?'disabled':'')+'>Trang sau</button><span>Trang '+(historyPage+1)+'</span></div>':""}
   ${list.length?`<div class="table"><table><thead><tr><th>Thời gian</th><th>Học sinh</th><th>Lớp</th><th>Mã đề</th><th>Định hướng</th><th>Điểm</th><th>Chi tiết</th></tr></thead><tbody>${list.map((r,i)=>`<tr><td>${new Date(r.at).toLocaleString("vi-VN")}</td><td>${html(r.name)}</td><td>${html(r.className)}</td><td>${html(r.code)}</td><td>${branches[r.track]}</td><td><strong>${fmt(r.grade.total)}</strong></td><td><button class="secondary" data-action="detail" data-index="${i}">Xem bài</button></td></tr>`).join("")}</tbody></table></div>`:"<p>Chưa có bài nộp trên trang này.</p>"}<div id="detail"></div></section>`;
@@ -485,28 +555,91 @@ function showDetail(record){
 }
 async function loadResults(page=0){
   const start=page*100;
-  const rows=await request("/rest/v1/tin12_submissions?select=id,created_at,body,tin12_exams!inner(exam)&order=created_at.desc,exam_id.asc,id.asc",{auth:true,range:`${start}-${start+99}`});
+  const owner=session?.user.id, url=settings.url;
+  const rows=await request("/rest/v1/tin12_submissions?select=id,created_at,body,grade,tin12_exams!inner(exam)&order=created_at.desc,exam_id.asc,id.asc",{auth:true,range:`${start}-${start+99}`});
+  if(owner!==session?.user.id||url!==settings.url) return;
   if(!rows.length&&page>0){ notice("Đã đến cuối danh sách."); return; }
   remoteRecords=rows.map(r=>{
     const exam=r.tin12_exams.exam;
-    return {...r.body,id:r.id,at:r.created_at,title:exam.title,code:exam.code,exam,grade:score(exam,r.body.answers,r.body.track)};
+    return {...r.body,id:r.id,at:r.created_at,title:exam.title,code:exam.code,exam,grade:r.grade??score(exam,r.body.answers,r.body.track)};
   });
   historyPage=page;
   if(tab==="results") renderResults();
 }
-function renderSetup(){
-  view.innerHTML=`<section class="panel"><h2>Kết nối lớp học</h2><p>Để nhận bài từ các thiết bị khác, tạo một dự án Supabase, chạy tệp SQL bên dưới một lần trong <strong>SQL Editor</strong>, rồi tạo tài khoản giáo viên trong <strong>Authentication → Users</strong>.</p><div class="actions"><button class="secondary" data-action="sql">Tải SQL cài đặt</button></div><p>Sao chép Project URL và Publishable key của dự án. Sau khi đăng nhập, mở mục <strong>Ra đề</strong> để tạo liên kết gửi học sinh.</p>
-  <form id="setupForm"><div class="grid"><label class="field">Project URL<input name="url" type="url" required placeholder="https://ten-du-an.supabase.co" value="${html(settings.url)}"></label><label class="field">Publishable key<input name="key" required placeholder="sb_publishable_…" value="${html(settings.key)}"></label></div><button>Lưu kết nối</button></form></section>
-  <section class="panel"><h2>Cài đặt ra đề bằng AI</h2><p>Trên cùng dự án Supabase, triển khai Edge Function <strong>tin12-generate</strong> từ tệp <strong>tin12-generate.ts</strong>. Tắt mục Verify JWT ở cấp gateway vì hàm tự xác thực phiên qua Supabase Auth. Trong Edge Function Secrets, đặt <strong>OPENAI_API_KEY</strong> và <strong>TIN12_TEACHER_IDS</strong> (User UID của giáo viên, phân cách bằng dấu phẩy).</p></section><section class="panel"><h2>Tài khoản giáo viên</h2>${session?`<p>Đã đăng nhập · ${html(session.user.email)}</p><button class="secondary" data-action="signout">Đăng xuất</button>`:`<form id="login"><div class="grid"><label class="field">Email<input name="email" type="email" required autocomplete="username"></label><label class="field">Mật khẩu<input name="password" type="password" required autocomplete="current-password"></label></div><button>Đăng nhập</button></form>`}</section>`;
+let libraryRows=[], libraryPage=0, openedRecord=null;
+function resetRemote(){
+  remoteRecords=[];historyPage=0;libraryRows=[];libraryPage=0;openedRecord=null;
 }
-async function publish(){
+function renderSetup(){
+  const connected=!!(settings.url&&settings.key);
+  view.innerHTML=`<section class="panel"><h2>Kết nối lớp học</h2>
+  ${session?`<p>Đã đăng nhập · ${html(session.user.email)}</p><div class="actions"><button data-tab="results">Xem điểm thí sinh</button><button class="secondary" data-action="signout">Đăng xuất</button></div>`:
+  `<p>${connected?"Kết nối đã có sẵn. Đăng nhập để mở kho đề và xem điểm thí sinh.":"Nhập thông tin Supabase ở Cấu hình nâng cao trước khi đăng nhập."}</p><form id="login"><div class="grid"><label class="field">Email giáo viên<input name="email" type="email" required autocomplete="username"></label><label class="field">Mật khẩu<input name="password" type="password" required autocomplete="current-password"></label></div><button>Đăng nhập</button></form>`}</section>
+  ${session?`<section class="panel"><h2>Kho đề đã lưu</h2><p class="muted">Lưu bản hiện tại từ mục Ra đề. Mở lại một bản đã lưu để chỉnh sửa hoặc tải Word. Khi lưu đề đã chỉnh sửa, ứng dụng tạo một bản mới.</p>
+  <div class="actions"><button data-tab="author">Soạn đề</button><button class="secondary" data-action="library-refresh">Tải lại</button>${libraryPage>0?'<button class="secondary" data-action="library-prev">Trang trước</button>':""}${libraryRows.length===30?'<button class="secondary" data-action="library-next">Trang sau</button>':""}</div>
+  ${libraryRows.length?`<div class="table"><table><thead><tr><th>Mã đề</th><th>Tên đề</th><th>Ngày lưu</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${libraryRows.map(r=>`<tr><td>${html(r.code)}</td><td>${html(r.title)}</td><td>${new Date(r.created_at).toLocaleDateString("vi-VN")}</td><td>${r.published?"Đã mở thi":"Bản lưu riêng"}</td><td><div class="actions"><button class="secondary" data-action="open-exam" data-id="${html(r.id)}">Mở đề</button>${r.published?'<button class="secondary" data-action="copy-exam" data-id="'+html(r.id)+'">Sao chép link thi</button>':""}</div></td></tr>`).join("")}</tbody></table></div>`:"<p>Chưa có đề đã lưu.</p>"}<div id="share"></div></section>`:""}
+  <details class="editor"><summary>Cấu hình nâng cao</summary><p>Dùng khi chuyển sang dự án Supabase khác. Với dự án mới, chạy SQL cài đặt rồi tạo tài khoản giáo viên trong Authentication.</p>
+  <form id="setupForm"><div class="grid"><label class="field">Project URL<input name="url" type="url" required value="${html(settings.url)}"></label><label class="field">Publishable key<input name="key" required value="${html(settings.key)}"></label></div><button>Lưu kết nối</button></form>
+  <div class="actions"><button class="secondary" data-action="sql">Tải SQL cài đặt mới</button><button class="secondary" data-action="library-sql">Tải SQL nâng cấp kho đề và điểm</button></div>
+  <p>Để dùng AI trên dự án khác, triển khai Edge Function <strong>tin12-generate</strong> và thiết lập <strong>OPENAI_API_KEY</strong> cùng <strong>TIN12_TEACHER_IDS</strong> trong Edge Function Secrets.</p></details>`;
+}
+async function loadLibrary(page=0){
+  const owner=session?.user.id, url=settings.url;
+  const start=page*30;
+  const rows=await request("/rest/v1/tin12_exams?select=id,created_at,published,code:exam->>code,title:exam->>title&order=created_at.desc,id.asc",{auth:true,range:`${start}-${start+29}`});
+  if(owner!==session?.user.id||url!==settings.url) return;
+  if(!rows.length&&page>0){notice("Đã đến cuối kho đề.");return;}
+  libraryRows=rows;
+  libraryPage=page;
+  if(tab==="setup") renderSetup();
+}
+async function openLibraryExam(id){
+  if(!confirm("Mở đề đã lưu và thay bản nháp đang soạn trên trình duyệt này?")) return;
+  const owner=session?.user.id, url=settings.url;
+  const [record]=await request("/rest/v1/tin12_exams?select=id,published,exam&id=eq."+id,{auth:true});
+  if(owner!==session?.user.id||url!==settings.url) return;
+  if(!record) throw Error("Không tìm thấy đề trong kho.");
+  validateExam(record.exam);
+  save("draft",record.exam);
+  draft=record.exam;
+  openedRecord={id:record.id,published:record.published,fingerprint:examFingerprint(draft)};
+  navigate("author");
+}
+function examFingerprint(exam){
+  const parts=part=>part.map(q=>[q.p,q.o,q.a]);
+  return JSON.stringify([exam.title,exam.code,parts(exam.part1),parts(exam.part2)]);
+}
+async function storeExam(published){
   validateExam(draft);
-  if(location.protocol!=="https:") throw Error("Mở ứng dụng từ địa chỉ HTTPS trên GitHub Pages để tạo liên kết học sinh.");
-  const [{id}]=await request("/rest/v1/tin12_exams?select=id",{method:"POST",data:{exam:draft},auth:true,prefer:"return=representation"});
+  if(published&&location.protocol!=="https:") throw Error("Mở ứng dụng từ địa chỉ HTTPS trên GitHub Pages để tạo liên kết học sinh.");
+  const owner=session?.user.id, url=settings.url;
+  if(!owner) throw Error("Đăng nhập tài khoản giáo viên trong mục Kết nối.");
+  const fingerprint=examFingerprint(draft);
+  let record=openedRecord?.fingerprint===fingerprint?openedRecord:null;
+  if(record&&!record.published&&published){
+    const [updated]=await request("/rest/v1/tin12_exams?select=id,published&id=eq."+record.id,{
+      method:"PATCH",data:{published:true},auth:true,prefer:"return=representation",
+    });
+    if(!updated) throw Error("Trạng thái đề đã đổi. Mở lại đề từ kho trước khi thử lại.");
+    record={...updated,fingerprint};
+  }
+  if(!record){
+    const [created]=await request("/rest/v1/tin12_exams?select=id,published",{
+      method:"POST",data:{exam:draft,published},auth:true,prefer:"return=representation",
+    });
+    record={...created,fingerprint};
+  }
+  if(owner!==session?.user.id||url!==settings.url) return;
+  openedRecord=record;
+  if(published){
+    if($("share")) showShare(record.id);
+  }else notice("Đã lưu đề vào kho. Mở mục Kết nối để xem lại.");
+}
+function showShare(id){
   const url=new URL(location.href);
   url.hash=new URLSearchParams({de:id,s:settings.url,k:settings.key});
   if(!$("share")) return;
-  $("share").innerHTML=`<p><label class="field">Liên kết thi đã tạo<input id="sharedLink" readonly value="${html(url.href)}"></label></p><button class="secondary" data-action="copy">Sao chép liên kết</button>`;
+  $("share").innerHTML=`<p><label class="field">Liên kết thi<input id="sharedLink" readonly value="${html(url.href)}"></label></p><button class="secondary" data-action="copy">Sao chép liên kết</button>`;
 }
 document.addEventListener("input",e=>{
   const {meta,part,i,field,j}=e.target.dataset;
@@ -554,13 +687,13 @@ view.addEventListener("submit",async e=>{
     if(form.id==="setupForm"){
       const next=config(values.url,values.key);
       save("settings",next);
-      if(next.url!==settings.url||next.key!==settings.key){session=null;remoteRecords=[];historyPage=0;}
+      if(next.url!==settings.url||next.key!==settings.key){session=null;resetRemote();}
       settings=next;
       renderSetup();notice("Đã lưu kết nối.");
     }
     if(form.id==="login"){
       session=await request("/auth/v1/token?grant_type=password",{method:"POST",data:values});
-      if(tab==="setup") renderSetup();
+      if(tab==="setup"){ renderSetup(); await loadLibrary(); }
     }
   }catch(error){notice(error.message);}
   finally{button.disabled=false;}
@@ -574,6 +707,7 @@ document.addEventListener("click",async e=>{
       if(attempt&&next!=="exam"){notice("Nộp bài trước khi chuyển mục.");return;}
       navigate(next);
       if(next==="results"&&session) await loadResults();
+      if(next==="setup"&&session) await loadLibrary();
       return;
     }
     if(action==="submit"){await submitAttempt();return;}
@@ -582,9 +716,20 @@ document.addEventListener("click",async e=>{
     if(action==="reload") location.reload();
     if(action==="random"&&confirm("Thay bản nháp hiện tại bằng một đề từ ngân hàng mẫu?")){const exam=makeExam(true);save("draft",exam);draft=exam;renderAuthor();}
     if(action==="word"||action==="key") exportWord(draft,action==="key");
-    if(action==="publish"){
-      btn.disabled=true;
-      try{await publish();}finally{btn.disabled=false;}
+    if(["publish","save-exam","open-exam","library-refresh","library-prev","library-next"].includes(action)){
+      const buttons=[...view.querySelectorAll("button[data-action]")].filter(b=>["publish","save-exam","open-exam","library-refresh","library-prev","library-next"].includes(b.dataset.action));
+      buttons.forEach(b=>b.disabled=true);
+      try{
+        if(action==="publish"||action==="save-exam") await storeExam(action==="publish");
+        if(action==="open-exam") await openLibraryExam(btn.dataset.id);
+        if(action.startsWith("library-")) await loadLibrary(action==="library-refresh"?0:libraryPage+(action==="library-next"?1:-1));
+      }finally{buttons.forEach(b=>b.disabled=false);}
+    }
+    if(action==="copy-exam"){
+      showShare(btn.dataset.id);
+      $("sharedLink").select();
+      try{await navigator.clipboard.writeText($("sharedLink").value);notice("Đã sao chép liên kết.");}
+      catch{notice("Liên kết đã được chọn. Dùng Ctrl+C để sao chép.");}
     }
     if(action==="copy"){
       const link=$("sharedLink");
@@ -597,9 +742,10 @@ document.addEventListener("click",async e=>{
       btn.disabled=true;
       try{await loadResults(action==="refresh"?0:historyPage+(action==="next"?1:-1));}finally{btn.disabled=false;}
     }
-    if(action==="sql") download(setupSql,"tin12-supabase.sql","text/plain;charset=utf-8");
+    if(action==="sql") download(setupSql+librarySql,"tin12-supabase.sql","text/plain;charset=utf-8");
+    if(action==="library-sql") download(librarySql,"tin12-kho-de-diem.sql","text/plain;charset=utf-8");
     if(action==="signout"){
-      session=null;remoteRecords=[];historyPage=0;renderSetup();
+      session=null;resetRemote();renderSetup();
     }
   }catch(error){notice(error.message);}
 });
